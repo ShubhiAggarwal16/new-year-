@@ -1,0 +1,3362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#070a1c" />
+<title>I Love You — Under a Moonlit Sky</title>
+<style>
+  :root {
+    --sky-deep: #060919;
+    --indigo-mid: #10183a;
+    --amber: #f4b25c;
+    --gold: #ffe0a8;
+    --coral: #ff8075;
+    --blush: #ffc8c5;
+    --ivory: #fff6ee;
+    --paper: #faf1e4;
+    --paper-edge: #e9d8c1;
+    --ink: #3e2e24;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Times New Roman", serif;
+    --sans: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--sky-deep);
+    color: var(--ivory);
+    font-family: var(--sans);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  #stage {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--sky-deep);
+  }
+
+  #sceneCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 1;
+  }
+
+  /* Soft atmospheric veil that gently deepens during the finale for legibility */
+  #finaleVeil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    transition: opacity 1.8s ease;
+    background: radial-gradient(
+      ellipse 95% 58% at 50% 68%,
+      rgba(6, 9, 25, 0.72) 0%,
+      rgba(8, 12, 32, 0.42) 55%,
+      rgba(6, 9, 25, 0.08) 100%
+    );
+  }
+  #finaleVeil.active {
+    opacity: 1;
+  }
+
+  /* Top controls */
+  .hud-top {
+    position: absolute;
+    top: calc(12px + var(--safe-top));
+    left: calc(14px + var(--safe-left));
+    right: calc(14px + var(--safe-right));
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  /* Language & Blossom Counter */
+  #counterPill {
+    pointer-events: none;
+    max-width: min(72vw, 310px);
+    padding: 8px 13px;
+    border-radius: 16px;
+    background: rgba(11, 16, 40, 0.56);
+    border: 1px solid rgba(255, 224, 184, 0.18);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+    opacity: 0;
+    transform: translateY(-8px);
+    transition: opacity 0.8s ease, transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #counterPill.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #counterPill.subtle {
+    opacity: 0.76;
+  }
+  .counter-top {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    line-height: 1.1;
+  }
+  #counterNum {
+    font-family: var(--serif);
+    font-size: clamp(1rem, 3.8vw, 1.24rem);
+    font-weight: 600;
+    color: var(--gold);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .counter-label {
+    font-size: clamp(0.68rem, 2.5vw, 0.75rem);
+    color: rgba(255, 240, 226, 0.72);
+    letter-spacing: 0.03em;
+  }
+  #counterPhraseWrap {
+    margin-top: 3px;
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  #counterPhrase {
+    font-size: clamp(0.76rem, 2.9vw, 0.88rem);
+    color: var(--blush);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #counterLang {
+    font-size: clamp(0.62rem, 2.2vw, 0.68rem);
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: rgba(255, 214, 170, 0.68);
+    flex-shrink: 0;
+  }
+
+  /* Top-right action buttons */
+  .hud-actions {
+    margin-left: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    pointer-events: auto;
+  }
+
+  .hud-pill-btn {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 224, 184, 0.25);
+    background: rgba(11, 16, 40, 0.56);
+    color: var(--ivory);
+    font-family: var(--sans);
+    font-size: 0.74rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+    transition: background 0.3s ease, border-color 0.3s ease, transform 0.2s ease;
+  }
+  .hud-pill-btn:active {
+    transform: scale(0.95);
+  }
+  #musicBtn.playing {
+    background: rgba(244, 178, 92, 0.16);
+    border-color: rgba(255, 216, 150, 0.55);
+    color: var(--gold);
+  }
+  #photosBtn.has-saved {
+    border-color: rgba(255, 184, 168, 0.5);
+  }
+  .music-bars {
+    display: inline-flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 12px;
+    width: 12px;
+  }
+  .music-bars span {
+    display: block;
+    width: 2px;
+    height: 4px;
+    border-radius: 2px;
+    background: currentColor;
+    opacity: 0.85;
+    transition: height 0.25s ease;
+  }
+  #musicBtn.playing .music-bars span:nth-child(1) {
+    animation: barBounce 1.1s ease-in-out infinite;
+  }
+  #musicBtn.playing .music-bars span:nth-child(2) {
+    animation: barBounce 0.9s ease-in-out 0.2s infinite;
+  }
+  #musicBtn.playing .music-bars span:nth-child(3) {
+    animation: barBounce 1.2s ease-in-out 0.4s infinite;
+  }
+  @keyframes barBounce {
+    0%, 100% { height: 4px; }
+    50% { height: 12px; }
+  }
+
+  /* Soft tap-for-sound hint during opening */
+  #soundHint {
+    position: absolute;
+    bottom: calc(18px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 18;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 232, 206, 0.62);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.6);
+    pointer-events: none;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.9s ease;
+  }
+  #soundHint.visible {
+    opacity: 1;
+  }
+
+  /* Hanging paper photo frames layer */
+  #framesLayer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .photo-frame {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: var(--frame-w, 96px);
+    transform-origin: 50% 0%;
+    pointer-events: auto;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    padding: 0;
+    outline: none;
+    opacity: 0;
+    will-change: transform, opacity;
+    transition: opacity 0.7s ease;
+  }
+  .photo-frame.shown {
+    opacity: 1;
+  }
+  .photo-frame-inner {
+    position: relative;
+    margin-top: 4px;
+    padding: 6px 6px 20px 6px;
+    border-radius: 3px;
+    background:
+      linear-gradient(155deg, #fffaf2 0%, #f5e9d7 60%, #ecdcbe 100%);
+    border: 1px solid rgba(255, 248, 235, 0.9);
+    box-shadow:
+      0 12px 28px rgba(4, 6, 18, 0.56),
+      0 2px 6px rgba(4, 6, 18, 0.35),
+      inset 0 0 0 1px rgba(175, 138, 96, 0.22);
+    transform: perspective(600px) rotateX(var(--unfold-rx, 86deg)) scaleY(var(--unfold-sy, 0.12));
+    transform-origin: 50% 0%;
+    transition: transform 1.15s cubic-bezier(0.22, 1.16, 0.38, 1), box-shadow 0.3s ease;
+  }
+  .photo-frame.unfolded .photo-frame-inner {
+    --unfold-rx: 0deg;
+    --unfold-sy: 1;
+  }
+  .photo-frame:hover .photo-frame-inner,
+  .photo-frame:focus-visible .photo-frame-inner {
+    box-shadow:
+      0 16px 34px rgba(4, 6, 18, 0.65),
+      0 0 22px rgba(255, 198, 152, 0.35),
+      inset 0 0 0 1px rgba(175, 138, 96, 0.35);
+  }
+  .frame-pin {
+    position: absolute;
+    top: -1px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 32% 30%, #ffe6b2, #c9883a 70%, #7d4e1e);
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.45);
+    z-index: 3;
+  }
+  .frame-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 1px;
+    background: #1a1e3b;
+    box-shadow: inset 0 0 0 1px rgba(70, 48, 30, 0.16);
+  }
+  .frame-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+  }
+  .frame-media img.loaded {
+    opacity: 1;
+  }
+  .frame-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+    text-align: center;
+    background:
+      radial-gradient(circle at 68% 24%, rgba(255, 224, 196, 0.38) 0%, transparent 45%),
+      linear-gradient(170deg, #272d58 0%, #4b395e 52%, #9a6571 100%);
+    color: rgba(255, 244, 232, 0.9);
+  }
+  .frame-placeholder svg {
+    width: 44%;
+    max-width: 48px;
+    height: auto;
+    opacity: 0.92;
+    margin-bottom: 4px;
+  }
+  .frame-placeholder span {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(0.56rem, 2vw, 0.68rem);
+    letter-spacing: 0.04em;
+    opacity: 0.85;
+  }
+  .frame-caption {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 4px;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(0.54rem, 1.9vw, 0.64rem);
+    color: #6b5241;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Gentle hint after frames unfold */
+  #tapFrameHint {
+    position: absolute;
+    bottom: calc(18px + var(--safe-bottom));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 18;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(0.76rem, 3vw, 0.88rem);
+    letter-spacing: 0.04em;
+    color: rgba(255, 234, 212, 0.78);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.7);
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.8s ease;
+  }
+  #tapFrameHint.visible {
+    opacity: 1;
+  }
+
+  /* Finale New Year spark greeting */
+  #finaleNewYear {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(0.86rem, 3.2vw, 1.05rem);
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(255, 210, 125, 0.6), 0 2px 12px rgba(4, 6, 20, 0.85);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity 1.1s ease, transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #finaleNewYear.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Finale message stack (below petal-formed HER_NAME) */
+  #finaleOverlay {
+    position: absolute;
+    left: calc(18px + var(--safe-left));
+    right: calc(18px + var(--safe-right));
+    bottom: calc(20px + var(--safe-bottom));
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    z-index: 15;
+    pointer-events: none;
+  }
+  #finaleMessage {
+    max-width: min(88vw, 520px);
+    margin: 0;
+    font-family: var(--serif);
+    font-size: clamp(0.94rem, 3.6vw, 1.24rem);
+    line-height: 1.52;
+    color: rgba(255, 245, 236, 0.94);
+    text-shadow: 0 2px 18px rgba(4, 6, 20, 0.85);
+    opacity: 0;
+    transform: translateY(14px);
+    transition: opacity 1.3s ease, transform 1.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #finaleMessage.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #finaleSignature {
+    margin: 0;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: clamp(1rem, 3.9vw, 1.3rem);
+    letter-spacing: 0.03em;
+    color: var(--gold);
+    text-shadow: 0 2px 16px rgba(4, 6, 20, 0.85), 0 0 24px rgba(244, 178, 92, 0.25);
+    opacity: 0;
+    transform: translateY(12px);
+    transition: opacity 1.2s ease, transform 1.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #finaleSignature.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  #replayBtn {
+    pointer-events: none;
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 212, 178, 0.45);
+    background: rgba(16, 22, 52, 0.62);
+    color: var(--ivory);
+    font-family: var(--sans);
+    font-size: 0.78rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.38);
+    opacity: 0;
+    transform: translateY(12px);
+    transition:
+      opacity 1s ease,
+      transform 1s cubic-bezier(0.22, 1, 0.36, 1),
+      background 0.25s ease,
+      border-color 0.25s ease;
+  }
+  #replayBtn.visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+  }
+  #replayBtn:hover {
+    background: rgba(255, 148, 132, 0.2);
+    border-color: rgba(255, 206, 186, 0.78);
+  }
+  #replayBtn:active {
+    transform: scale(0.96);
+  }
+
+  /* Photo Lightbox Modal */
+  #lightbox {
+    position: fixed;
+    inset: 0;
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(20px + var(--safe-top)) calc(20px + var(--safe-right)) calc(20px + var(--safe-bottom)) calc(20px + var(--safe-left));
+    background: rgba(4, 6, 18, 0.82);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.35s ease, visibility 0.35s ease;
+  }
+  #lightbox.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .lightbox-card {
+    position: relative;
+    width: min(86vw, 390px);
+    max-height: calc(100dvh - 56px);
+    padding: 12px 12px 34px 12px;
+    border-radius: 5px;
+    background: linear-gradient(155deg, #fffcf6 0%, #f5ead9 60%, #eadbc3 100%);
+    box-shadow:
+      0 26px 70px rgba(0, 0, 0, 0.65),
+      0 0 0 1px rgba(255, 248, 236, 0.9);
+    transform: scale(0.88) rotate(-1.5deg);
+    transition: transform 0.42s cubic-bezier(0.22, 1.2, 0.36, 1);
+  }
+  #lightbox.open .lightbox-card {
+    transform: scale(1) rotate(0deg);
+  }
+  .lightbox-media {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 5;
+    max-height: calc(100dvh - 150px);
+    overflow: hidden;
+    border-radius: 2px;
+    background: #1b2040;
+  }
+  .lightbox-media img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+  }
+  .lightbox-media img.show {
+    display: block;
+  }
+  .lightbox-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 20px;
+    text-align: center;
+    background:
+      radial-gradient(circle at 70% 24%, rgba(255, 224, 196, 0.42) 0%, transparent 45%),
+      linear-gradient(170deg, #272d58 0%, #4b395e 52%, #9a6571 100%);
+    color: rgba(255, 246, 236, 0.94);
+  }
+  .lightbox-placeholder.hidden {
+    display: none;
+  }
+  .lightbox-placeholder svg {
+    width: 78px;
+    height: auto;
+    opacity: 0.94;
+  }
+  .lightbox-placeholder .ph-title {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 1.08rem;
+  }
+  .lightbox-placeholder .ph-hint {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
+    color: rgba(255, 235, 220, 0.72);
+  }
+  #lightboxCaption {
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 8px;
+    text-align: center;
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 0.9rem;
+    color: #6b5241;
+  }
+  #lightboxClose {
+    position: absolute;
+    top: -14px;
+    right: -14px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 244, 232, 0.5);
+    background: rgba(18, 22, 48, 0.92);
+    color: var(--ivory);
+    font-size: 1.15rem;
+    line-height: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+  .lightbox-actions {
+    margin-top: 12px;
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+  }
+  .lb-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 15px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 216, 168, 0.4);
+    background: rgba(18, 24, 54, 0.88);
+    color: var(--ivory);
+    font-family: var(--sans);
+    font-size: 0.74rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  }
+  .lb-btn:active {
+    transform: scale(0.96);
+  }
+
+  /* Photo Upload & Save Manager Modal */
+  #photoManager {
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(18px + var(--safe-top)) calc(16px + var(--safe-right)) calc(18px + var(--safe-bottom)) calc(16px + var(--safe-left));
+    background: rgba(4, 6, 18, 0.84);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.3s ease, visibility 0.3s ease;
+  }
+  #photoManager.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .pm-card {
+    position: relative;
+    width: min(92vw, 420px);
+    max-height: calc(100dvh - 44px);
+    overflow-y: auto;
+    padding: 18px 16px 16px;
+    border-radius: 18px;
+    background: rgba(14, 19, 46, 0.94);
+    border: 1px solid rgba(255, 224, 184, 0.24);
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+    color: var(--ivory);
+  }
+  .pm-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+  }
+  .pm-title {
+    margin: 0;
+    font-family: var(--serif);
+    font-size: 1.12rem;
+    color: var(--gold);
+  }
+  .pm-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 224, 184, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--ivory);
+    font-size: 1.1rem;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .pm-sub {
+    margin: 0 0 14px;
+    font-size: 0.78rem;
+    color: rgba(255, 240, 226, 0.7);
+    line-height: 1.4;
+  }
+  .pm-slots {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pm-slot {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 224, 184, 0.14);
+  }
+  .pm-thumb {
+    width: 50px;
+    height: 62px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background: linear-gradient(170deg, #272d58 0%, #4b395e 52%, #9a6571 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid rgba(255, 244, 232, 0.2);
+  }
+  .pm-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .pm-thumb-empty {
+    font-family: var(--serif);
+    font-style: italic;
+    font-size: 0.74rem;
+    color: rgba(255, 244, 232, 0.75);
+  }
+  .pm-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .pm-slot-name {
+    font-family: var(--serif);
+    font-size: 0.92rem;
+    color: var(--ivory);
+  }
+  .pm-slot-status {
+    font-size: 0.72rem;
+    color: rgba(255, 214, 170, 0.72);
+    margin-top: 2px;
+  }
+  .pm-slot-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pm-btn {
+    padding: 7px 11px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 212, 178, 0.36);
+    background: rgba(244, 178, 92, 0.16);
+    color: var(--gold);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+  .pm-btn-clear {
+    padding: 7px 9px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 160, 150, 0.3);
+    background: rgba(255, 128, 117, 0.12);
+    color: #ffb4ad;
+    font-size: 0.7rem;
+    cursor: pointer;
+  }
+  .pm-status-bar {
+    margin-top: 12px;
+    min-height: 18px;
+    text-align: center;
+    font-size: 0.75rem;
+    color: var(--gold);
+  }
+
+  /* Compact tweaks for short landscape screens */
+  @media (max-height: 520px) {
+    #finaleOverlay {
+      bottom: calc(10px + var(--safe-bottom));
+      gap: 6px;
+    }
+    #finaleMessage {
+      font-size: 0.86rem;
+      line-height: 1.38;
+    }
+    #finaleSignature {
+      font-size: 0.92rem;
+    }
+    #replayBtn {
+      padding: 7px 16px;
+      font-size: 0.7rem;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="sceneCanvas" aria-label="A moonlit tree grown from I love you in 30 languages"></canvas>
+  <div id="finaleVeil"></div>
+
+  <div class="hud-top">
+    <div id="counterPill" aria-live="polite">
+      <div class="counter-top">
+        <span id="counterNum">0</span>
+        <span class="counter-label">times I love you</span>
+      </div>
+      <div id="counterPhraseWrap">
+        <span id="counterPhrase">I love you</span>
+        <span id="counterLang">English</span>
+      </div>
+    </div>
+
+    <div class="hud-actions">
+      <button id="photosBtn" class="hud-pill-btn" type="button" aria-label="Upload and save photos">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="8.5" cy="10.5" r="1.5" />
+          <path d="M21 16l-5-5-4 4-2-2-7 6" />
+        </svg>
+        <span>Photos</span>
+      </button>
+
+      <button id="musicBtn" class="hud-pill-btn" type="button" aria-pressed="false" aria-label="Toggle music">
+        <span class="music-bars" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span id="musicLabel">Music</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="framesLayer"></div>
+
+  <div id="soundHint">Tap Music for a soft melody</div>
+  <div id="tapFrameHint">Tap a frame to enlarge</div>
+
+  <div id="finaleOverlay">
+    <p id="finaleNewYear">✨ Happy New Year ✨</p>
+    <p id="finaleMessage"></p>
+    <p id="finaleSignature"></p>
+    <button id="replayBtn" type="button" aria-label="Replay animation">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+        <path d="M3 3v5h5" />
+      </svg>
+      <span>Replay</span>
+    </button>
+  </div>
+</div>
+
+<div id="lightbox" role="dialog" aria-modal="true" aria-label="Enlarged memory frame">
+  <div class="lightbox-card">
+    <button id="lightboxClose" type="button" aria-label="Close photo">&times;</button>
+    <div class="lightbox-media">
+      <img id="lightboxImg" alt="Enlarged keepsake photo" />
+      <div id="lightboxPlaceholder" class="lightbox-placeholder hidden">
+        <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <circle cx="80" cy="34" r="18" fill="rgba(255,244,224,0.88)" />
+          <circle cx="87" cy="29" r="15" fill="#3a335a" />
+          <path d="M22 96C38 78 58 64 90 48" stroke="rgba(255,232,208,0.82)" stroke-width="2.2" stroke-linecap="round" />
+          <circle cx="48" cy="70" r="6" fill="rgba(255,152,140,0.88)" />
+          <circle cx="62" cy="60" r="5" fill="rgba(255,238,230,0.9)" />
+          <circle cx="76" cy="54" r="6.5" fill="rgba(255,178,168,0.85)" />
+          <circle cx="38" cy="79" r="4.5" fill="rgba(255,228,220,0.82)" />
+          <circle cx="34" cy="30" r="1.8" fill="rgba(255,245,232,0.85)" />
+          <circle cx="52" cy="24" r="1.3" fill="rgba(255,245,232,0.72)" />
+          <circle cx="24" cy="50" r="1.4" fill="rgba(255,245,232,0.7)" />
+        </svg>
+        <div class="ph-title" id="lightboxPhTitle">Memory</div>
+        <div class="ph-hint" id="lightboxPhHint"></div>
+      </div>
+    </div>
+    <div id="lightboxCaption"></div>
+    <div class="lightbox-actions">
+      <button id="lightboxUploadBtn" class="lb-btn" type="button">Upload / Change Photo</button>
+    </div>
+  </div>
+</div>
+
+<div id="photoManager" role="dialog" aria-modal="true" aria-label="Upload and save keepsake photos and music">
+  <div class="pm-card">
+    <div class="pm-head">
+      <h2 class="pm-title">Photos &amp; Music</h2>
+      <button id="pmClose" class="pm-close" type="button" aria-label="Close manager">&times;</button>
+    </div>
+    <p class="pm-sub">Upload photos or your own song from your phone or PC. Everything saves automatically in your browser for replay &amp; reload.</p>
+    <div id="pmSlots" class="pm-slots"></div>
+    <div class="pm-slot" style="margin-top:12px;">
+      <div class="pm-thumb" style="width:50px;height:50px;border-radius:10px;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffe0a8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M9 18V5l12-2v13" />
+          <circle cx="6" cy="18" r="3" />
+          <circle cx="18" cy="16" r="3" />
+        </svg>
+      </div>
+      <div class="pm-info">
+        <div class="pm-slot-name">Background Music</div>
+        <div id="pmMusicStatus" class="pm-slot-status">Default soft melody</div>
+      </div>
+      <div class="pm-slot-btns">
+        <button id="pmMusicUploadBtn" type="button" class="pm-btn">Upload</button>
+        <button id="pmMusicResetBtn" type="button" class="pm-btn-clear" style="display:none;">Reset</button>
+      </div>
+    </div>
+    <div id="pmStatus" class="pm-status-bar"></div>
+  </div>
+</div>
+
+<input id="photoFileInput" type="file" accept="image/*" hidden />
+<input id="musicFileInput" type="file" accept="audio/*" hidden />
+
+<script>
+// ============================================================================
+//  EDIT THESE VALUES TO PERSONALIZE YOUR GIFT
+// ============================================================================
+const HER_NAME = "Shubhi";
+const MY_NAME  = "Om";
+const MESSAGE  = "In every language my heart knows, every blossom still spells your name.";
+const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
+// ============================================================================
+
+(() => {
+  "use strict";
+
+  // 30 languages with authentic native scripts (RTL marked explicitly)
+  const PHRASES = [
+    { lang: "English",    text: "I love you",               script: "latin" },
+    { lang: "Hindi",      text: "मैं तुमसे प्यार करता हूँ",     script: "devanagari" },
+    { lang: "Bengali",    text: "আমি তোমায় ভালোবাসি",        script: "bengali" },
+    { lang: "Tamil",      text: "நான் உன்னை காதலிக்கிறேன்",   script: "tamil" },
+    { lang: "Punjabi",    text: "ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ",     script: "gurmukhi" },
+    { lang: "Urdu",       text: "میں تم سے محبت کرتا ہوں",     script: "arabic", rtl: true },
+    { lang: "Telugu",     text: "నేను నిన్ను ప్రేమిస్తున్నాను",  script: "telugu" },
+    { lang: "Marathi",    text: "मी तुझ्यावर प्रेम करतो",      script: "devanagari" },
+    { lang: "Gujarati",   text: "હું તને પ્રેમ કરું છું",        script: "gujarati" },
+    { lang: "Malayalam",  text: "ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു",   script: "malayalam" },
+    { lang: "Kannada",    text: "ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ", script: "kannada" },
+    { lang: "Japanese",   text: "愛してる",                  script: "cjk" },
+    { lang: "Korean",     text: "사랑해",                    script: "hangul" },
+    { lang: "Chinese",    text: "我爱你",                    script: "cjk" },
+    { lang: "French",     text: "Je t'aime",                script: "latin" },
+    { lang: "Spanish",    text: "Te amo",                   script: "latin" },
+    { lang: "Italian",    text: "Ti amo",                   script: "latin" },
+    { lang: "Portuguese", text: "Eu te amo",                script: "latin" },
+    { lang: "German",     text: "Ich liebe dich",           script: "latin" },
+    { lang: "Dutch",      text: "Ik hou van jou",           script: "latin" },
+    { lang: "Arabic",     text: "أحبك",                     script: "arabic", rtl: true },
+    { lang: "Persian",    text: "دوستت دارم",               script: "arabic", rtl: true },
+    { lang: "Russian",    text: "Я тебя люблю",             script: "cyrillic" },
+    { lang: "Greek",      text: "Σ' αγαπώ",                 script: "greek" },
+    { lang: "Turkish",    text: "Seni seviyorum",           script: "latin" },
+    { lang: "Polish",     text: "Kocham cię",               script: "latin" },
+    { lang: "Swedish",    text: "Jag älskar dig",           script: "latin" },
+    { lang: "Thai",       text: "ฉันรักคุณ",                 script: "thai" },
+    { lang: "Vietnamese", text: "Anh yêu em",               script: "latin" },
+    { lang: "Hebrew",     text: "אני אוהב אותך",            script: "hebrew", rtl: true }
+  ];
+
+  const FONT_STACKS = {
+    latin:      '"Iowan Old Style", "Palatino Linotype", Georgia, serif',
+    cyrillic:   'Georgia, "Times New Roman", serif',
+    greek:      'Georgia, "Times New Roman", serif',
+    devanagari: '"Kohinoor Devanagari", "Noto Sans Devanagari", "Nirmala UI", "Mangal", sans-serif',
+    bengali:    '"Kohinoor Bangla", "Noto Sans Bengali", "Nirmala UI", "Vrinda", sans-serif',
+    tamil:      '"Tamil Sangam MN", "Noto Sans Tamil", "Nirmala UI", "Latha", sans-serif',
+    gurmukhi:   '"Gurmukhi Sangam MN", "Noto Sans Gurmukhi", "Nirmala UI", "Raavi", sans-serif',
+    telugu:     '"Kohinoor Telugu", "Noto Sans Telugu", "Nirmala UI", "Gautami", sans-serif',
+    gujarati:   '"Kohinoor Gujarati", "Noto Sans Gujarati", "Nirmala UI", "Shruti", sans-serif',
+    malayalam:  '"Malayalam Sangam MN", "Noto Sans Malayalam", "Nirmala UI", "Kartika", sans-serif',
+    kannada:    '"Kannada Sangam MN", "Noto Sans Kannada", "Nirmala UI", "Tunga", sans-serif',
+    cjk:        '"Hiragino Mincho ProN", "Yu Mincho", "PingFang SC", "Noto Serif JP", "Noto Sans CJK SC", "Microsoft YaHei", serif',
+    hangul:     '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif',
+    arabic:     '"Noto Nastaliq Urdu", "Noto Naskh Arabic", "Geeza Pro", "Segoe UI", "Tahoma", sans-serif',
+    thai:       '"Thonburi", "Noto Sans Thai", "Leelawadee UI", sans-serif',
+    hebrew:     '"Arial Hebrew", "Noto Sans Hebrew", "Segoe UI", sans-serif'
+  };
+
+  // Pre-rendered palette tints for phrases
+  const PALETTES = {
+    root:    "#c9844e",
+    rootDim: "#8f5936",
+    amber:   "#f4b054",
+    gold:    "#ffe0a0",
+    copper:  "#d9843b",
+    coral:   "#ff7b72",
+    salmon:  "#ffa291",
+    blush:   "#ffc7c4",
+    white:   "#fff6f0",
+    cream:   "#ffead8"
+  };
+
+  // Scene timeline (seconds)
+  const T = {
+    SEED_FALL_START: 0.25,
+    SEED_LAND:       2.45,
+    ROOTS_END:       5.4,
+    TRUNK_START:     4.6,
+    TRUNK_END:       10.4,
+    BLOOM_START:     9.5,
+    BLOOM_END:       17.6,
+    FRAMES_START:    17.1,
+    FRAME_STAGGER:   1.25,
+    PETALS_START:    22.0,
+    NAME_SETTLE:     26.2,
+    MSG_START:       26.8,
+    SIG_START:       28.0,
+    REPLAY_START:    29.1
+  };
+
+  const MAX_BLOSSOMS = 3000;
+  const QUALITY_LEVELS = [
+    { scale: 1.0,  dprCap: 2.0,  fireflyMult: 1.0,  petalMult: 1.0,  namePtsCap: 680 },
+    { scale: 0.78, dprCap: 1.65, fireflyMult: 0.8,  petalMult: 0.82, namePtsCap: 540 },
+    { scale: 0.56, dprCap: 1.35, fireflyMult: 0.62, petalMult: 0.62, namePtsCap: 420 },
+    { scale: 0.38, dprCap: 1.15, fireflyMult: 0.45, petalMult: 0.45, namePtsCap: 320 }
+  ];
+
+  // Ensure a font stack that handles Latin plus any non-Latin name gracefully
+  const NAME_FONT_STACK =
+    '"Iowan Old Style", "Palatino Linotype", Georgia, "Kohinoor Devanagari", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Gurmukhi", "Noto Nastaliq Urdu", "Hiragino Mincho ProN", "Apple SD Gothic Neo", "Segoe UI", serif';
+  const RTL_NAME_RE = /[\u0590-\u08FF]/;
+
+  // Deterministic PRNG so the tree always looks harmoniously composed
+  function mulberry32(seed) {
+    let a = seed >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const clamp = (v, lo, hi) => (v < lo ? lo : v > hi ? hi : v);
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const easeOutCubic = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 3);
+  const easeOutQuart = (t) => 1 - Math.pow(1 - clamp(t, 0, 1), 4);
+  const easeInOutCubic = (t) => {
+    t = clamp(t, 0, 1);
+    return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  };
+  const easeOutBack = (t) => {
+    t = clamp(t, 0, 1);
+    const c1 = 1.70158, c3 = c1 + 1;
+    return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+  };
+
+  function evalQuad(p0, p1, p2, t) {
+    const u = 1 - t;
+    return {
+      x: u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x,
+      y: u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y
+    };
+  }
+  function evalQuadTan(p0, p1, p2, t) {
+    return {
+      x: 2 * (1 - t) * (p1.x - p0.x) + 2 * t * (p2.x - p1.x),
+      y: 2 * (1 - t) * (p1.y - p0.y) + 2 * t * (p2.y - p1.y)
+    };
+  }
+  function evalCubic(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    const uu = u * u, tt = t * t;
+    return {
+      x: uu * u * p0.x + 3 * uu * t * p1.x + 3 * u * tt * p2.x + tt * t * p3.x,
+      y: uu * u * p0.y + 3 * uu * t * p1.y + 3 * u * tt * p2.y + tt * t * p3.y
+    };
+  }
+  function evalCubicTan(p0, p1, p2, p3, t) {
+    const u = 1 - t;
+    return {
+      x: 3 * u * u * (p1.x - p0.x) + 6 * u * t * (p2.x - p1.x) + 3 * t * t * (p3.x - p2.x),
+      y: 3 * u * u * (p1.y - p0.y) + 6 * u * t * (p2.y - p1.y) + 3 * t * t * (p3.y - p2.y)
+    };
+  }
+
+  // DOM refs
+  const canvas = document.getElementById("sceneCanvas");
+  const ctx = canvas.getContext("2d", { alpha: false });
+  const finaleVeil = document.getElementById("finaleVeil");
+  const counterPill = document.getElementById("counterPill");
+  const counterNum = document.getElementById("counterNum");
+  const counterPhrase = document.getElementById("counterPhrase");
+  const counterLang = document.getElementById("counterLang");
+  const musicBtn = document.getElementById("musicBtn");
+  const musicLabel = document.getElementById("musicLabel");
+  const soundHint = document.getElementById("soundHint");
+  const framesLayer = document.getElementById("framesLayer");
+  const tapFrameHint = document.getElementById("tapFrameHint");
+  const finaleMessage = document.getElementById("finaleMessage");
+  const finaleSignature = document.getElementById("finaleSignature");
+  const finaleNewYear = document.getElementById("finaleNewYear");
+  const replayBtn = document.getElementById("replayBtn");
+  const photosBtn = document.getElementById("photosBtn");
+  const lightbox = document.getElementById("lightbox");
+  const lightboxImg = document.getElementById("lightboxImg");
+  const lightboxPlaceholder = document.getElementById("lightboxPlaceholder");
+  const lightboxPhTitle = document.getElementById("lightboxPhTitle");
+  const lightboxPhHint = document.getElementById("lightboxPhHint");
+  const lightboxCaption = document.getElementById("lightboxCaption");
+  const lightboxClose = document.getElementById("lightboxClose");
+  const lightboxUploadBtn = document.getElementById("lightboxUploadBtn");
+  const photoManager = document.getElementById("photoManager");
+  const pmClose = document.getElementById("pmClose");
+  const pmSlots = document.getElementById("pmSlots");
+  const pmStatus = document.getElementById("pmStatus");
+  const pmMusicStatus = document.getElementById("pmMusicStatus");
+  const pmMusicUploadBtn = document.getElementById("pmMusicUploadBtn");
+  const pmMusicResetBtn = document.getElementById("pmMusicResetBtn");
+  const photoFileInput = document.getElementById("photoFileInput");
+  const musicFileInput = document.getElementById("musicFileInput");
+
+  // Inject user strings cleanly via textContent (safe for any Unicode / quotes)
+  finaleMessage.textContent = MESSAGE;
+  finaleSignature.textContent = `Love, ${MY_NAME}`;
+
+  // Offscreen sprite cache: pre-render every phrase once per palette color
+  const spriteCache = new Map();
+  const SPRITE_BASE_SIZE = 22;
+
+  function makeGlowSprite(radius, stops) {
+    const size = Math.ceil(radius * 2);
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(radius, radius, 0, radius, radius, radius);
+    for (const [offset, color] of stops) {
+      grad.addColorStop(offset, color);
+    }
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    return c;
+  }
+
+  function makePetalDotSprite(color, w, h) {
+    const pad = 4;
+    const c = document.createElement("canvas");
+    c.width = w + pad * 2;
+    c.height = h + pad * 2;
+    const g = c.getContext("2d");
+    g.translate(c.width / 2, c.height / 2);
+    g.fillStyle = color;
+    g.beginPath();
+    g.moveTo(-w * 0.5, 0);
+    g.quadraticCurveTo(-w * 0.1, -h * 0.58, w * 0.5, 0);
+    g.quadraticCurveTo(-w * 0.1, h * 0.58, -w * 0.5, 0);
+    g.closePath();
+    g.fill();
+    return c;
+  }
+
+  function makeMoonSprite(radius) {
+    const halo = radius * 3.1;
+    const size = Math.ceil(halo * 2);
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const cx = halo, cy = halo;
+
+    // Wide indigo-silver atmospheric bloom
+    const outer = g.createRadialGradient(cx, cy, radius * 0.65, cx, cy, halo);
+    outer.addColorStop(0, "rgba(255, 244, 218, 0.36)");
+    outer.addColorStop(0.22, "rgba(218, 224, 255, 0.16)");
+    outer.addColorStop(0.55, "rgba(130, 148, 214, 0.05)");
+    outer.addColorStop(1, "rgba(20, 28, 64, 0)");
+    g.fillStyle = outer;
+    g.fillRect(0, 0, size, size);
+
+    // Disc
+    const disc = g.createRadialGradient(cx - radius * 0.25, cy - radius * 0.25, radius * 0.1, cx, cy, radius);
+    disc.addColorStop(0, "#fffdf5");
+    disc.addColorStop(0.6, "#f7eed7");
+    disc.addColorStop(1, "#dfd3b9");
+    g.save();
+    g.beginPath();
+    g.arc(cx, cy, radius, 0, Math.PI * 2);
+    g.clip();
+    g.fillStyle = disc;
+    g.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
+
+    // Subtle lunar mare texture
+    const spots = [
+      [-0.22, -0.18, 0.26, 0.06],
+      [0.18, -0.05, 0.32, 0.05],
+      [-0.08, 0.24, 0.22, 0.045],
+      [0.25, 0.28, 0.18, 0.04],
+      [-0.36, 0.14, 0.16, 0.035]
+    ];
+    for (const [sx, sy, sr, alpha] of spots) {
+      const mg = g.createRadialGradient(
+        cx + sx * radius, cy + sy * radius, 0,
+        cx + sx * radius, cy + sy * radius, sr * radius
+      );
+      mg.addColorStop(0, `rgba(148, 140, 132, ${alpha})`);
+      mg.addColorStop(1, "rgba(148, 140, 132, 0)");
+      g.fillStyle = mg;
+      g.beginPath();
+      g.arc(cx + sx * radius, cy + sy * radius, sr * radius, 0, Math.PI * 2);
+      g.fill();
+    }
+    g.restore();
+
+    return { canvas: c, half: halo };
+  }
+
+  function makeSparkSprite(radius) {
+    const size = Math.ceil(radius * 2);
+    const c = document.createElement("canvas");
+    c.width = size;
+    c.height = size;
+    const g = c.getContext("2d");
+    const cx = radius, cy = radius;
+    const grad = g.createRadialGradient(cx, cy, 0, cx, cy, radius);
+    grad.addColorStop(0, "rgba(255, 254, 240, 1)");
+    grad.addColorStop(0.22, "rgba(255, 224, 140, 0.85)");
+    grad.addColorStop(0.55, "rgba(255, 162, 108, 0.25)");
+    grad.addColorStop(1, "rgba(255, 140, 96, 0)");
+    g.fillStyle = grad;
+    g.fillRect(0, 0, size, size);
+    // Crisp 4-point star flare
+    g.fillStyle = "rgba(255, 252, 232, 0.92)";
+    g.beginPath();
+    g.moveTo(cx, cy - radius * 0.85);
+    g.quadraticCurveTo(cx + 1.4, cy - 1.4, cx + radius * 0.85, cy);
+    g.quadraticCurveTo(cx + 1.4, cy + 1.4, cx, cy + radius * 0.85);
+    g.quadraticCurveTo(cx - 1.4, cy + 1.4, cx - radius * 0.85, cy);
+    g.quadraticCurveTo(cx - 1.4, cy - 1.4, cx, cy - radius * 0.85);
+    g.closePath();
+    g.fill();
+    return c;
+  }
+
+  const GLOW = {
+    seed: makeGlowSprite(56, [
+      [0, "rgba(255, 252, 238, 0.98)"],
+      [0.18, "rgba(255, 218, 142, 0.72)"],
+      [0.48, "rgba(255, 160, 112, 0.22)"],
+      [1, "rgba(255, 140, 96, 0)"]
+    ]),
+    firefly: makeGlowSprite(24, [
+      [0, "rgba(255, 250, 200, 0.95)"],
+      [0.25, "rgba(255, 214, 116, 0.5)"],
+      [0.65, "rgba(235, 178, 80, 0.12)"],
+      [1, "rgba(235, 178, 80, 0)"]
+    ]),
+    warmMist: makeGlowSprite(96, [
+      [0, "rgba(255, 186, 112, 0.28)"],
+      [0.45, "rgba(244, 132, 92, 0.10)"],
+      [1, "rgba(20, 20, 48, 0)"]
+    ]),
+    coralBloom: makeGlowSprite(72, [
+      [0, "rgba(255, 148, 140, 0.20)"],
+      [0.5, "rgba(255, 198, 188, 0.08)"],
+      [1, "rgba(255, 128, 120, 0)"]
+    ]),
+    spark: makeSparkSprite(20)
+  };
+
+  const PETAL_DOTS = {
+    coral:  makePetalDotSprite("#ff8075", 10, 6),
+    salmon: makePetalDotSprite("#ffa695", 9, 6),
+    blush:  makePetalDotSprite("#ffcbc8", 9, 5),
+    white:  makePetalDotSprite("#fff6f0", 9, 5),
+    gold:   makePetalDotSprite("#ffe0a4", 8, 5)
+  };
+
+  function getPhraseSprite(phraseIdx, paletteKey) {
+    const key = `${phraseIdx}_${paletteKey}`;
+    const existing = spriteCache.get(key);
+    if (existing) return existing;
+
+    const p = PHRASES[phraseIdx];
+    const color = PALETTES[paletteKey] || PALETTES.white;
+    const stack = FONT_STACKS[p.script] || FONT_STACKS.latin;
+    const font = `600 ${SPRITE_BASE_SIZE}px ${stack}`;
+
+    const c = document.createElement("canvas");
+    const mCtx = c.getContext("2d");
+    mCtx.font = font;
+    if (p.rtl) mCtx.direction = "rtl";
+    const metrics = mCtx.measureText(p.text);
+
+    // Generous vertical padding so Indic matras, Urdu ligatures, accents never clip
+    const padX = 12;
+    const padY = 14;
+    const textW = Math.ceil(metrics.width || SPRITE_BASE_SIZE * p.text.length * 0.6);
+    const ascent = metrics.actualBoundingBoxAscent || SPRITE_BASE_SIZE * 0.9;
+    const descent = metrics.actualBoundingBoxDescent || SPRITE_BASE_SIZE * 0.45;
+    const w = Math.max(24, textW + padX * 2);
+    const h = Math.max(30, Math.ceil(ascent + descent + padY * 2));
+
+    c.width = w;
+    c.height = h;
+    const g = c.getContext("2d");
+    g.font = font;
+    if (p.rtl) g.direction = "rtl";
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = color;
+    g.fillText(p.text, w / 2, h / 2 + 1);
+
+    const sprite = {
+      canvas: c,
+      w,
+      h,
+      aspect: w / h
+    };
+    spriteCache.set(key, sprite);
+    return sprite;
+  }
+
+  function prewarmSprites() {
+    // Pre-render all 30 phrases once into offscreen canvases across core palettes
+    const keys = ["root", "rootDim", "amber", "gold", "copper", "coral", "salmon", "blush", "white", "cream"];
+    for (let i = 0; i < PHRASES.length; i++) {
+      for (const k of keys) {
+        getPhraseSprite(i, k);
+      }
+    }
+  }
+
+  // Gentle Web Audio API music-box + warm pad generator OR custom uploaded song (only starts on user tap)
+  const LoveMusic = (() => {
+    let ac = null;
+    let master = null;
+    let playing = false;
+    let timer = null;
+    let chordIdx = 0;
+    let noteStep = 0;
+    let customAudioEl = null;
+    let customAudioName = "";
+
+    // Romantic Gmaj7 -> Em9 -> Cmaj7 -> D6sus4 voicings (Hz)
+    const CHORDS = [
+      [196.00, 246.94, 293.66, 369.99],
+      [164.81, 246.94, 293.66, 369.99],
+      [130.81, 196.00, 246.94, 329.63],
+      [146.83, 220.00, 246.94, 293.66]
+    ];
+    const MELODY = [
+      [587.33, 739.99, 987.77, 739.99, 659.25, 587.33],
+      [659.25, 739.99, 880.00, 739.99, 587.33, 493.88],
+      [523.25, 659.25, 783.99, 987.77, 783.99, 659.25],
+      [587.33, 659.25, 739.99, 880.00, 739.99, 587.33]
+    ];
+
+    let delayBus = null;
+
+    function init() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return false;
+      ac = new AudioCtx();
+      master = ac.createGain();
+      master.gain.value = 0.0001;
+      master.connect(ac.destination);
+
+      // Soft stereo-like feedback echo for moonlight shimmer
+      delayBus = ac.createDelay(1.2);
+      delayBus.delayTime.value = 0.42;
+      const fb = ac.createGain();
+      fb.gain.value = 0.36;
+      const lp = ac.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 1800;
+      delayBus.connect(lp);
+      lp.connect(fb);
+      fb.connect(delayBus);
+      lp.connect(master);
+      return true;
+    }
+
+    function playPad(freqs) {
+      if (!ac || !playing) return;
+      const now = ac.currentTime;
+      const dur = 5.4;
+      freqs.forEach((f, idx) => {
+        const osc = ac.createOscillator();
+        const filt = ac.createBiquadFilter();
+        const gain = ac.createGain();
+        osc.type = idx % 2 === 0 ? "sine" : "triangle";
+        osc.frequency.setValueAtTime(f, now);
+        osc.detune.value = (idx - 1.5) * 4;
+        filt.type = "lowpass";
+        filt.frequency.setValueAtTime(520, now);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(0.045 / freqs.length, now + 1.5);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc.connect(filt);
+        filt.connect(gain);
+        gain.connect(master);
+        osc.start(now);
+        osc.stop(now + dur + 0.1);
+      });
+    }
+
+    function playPluck(freq, vol) {
+      if (!ac || !playing) return;
+      const now = ac.currentTime;
+      const osc = ac.createOscillator();
+      const over = ac.createOscillator();
+      const g = ac.createGain();
+      const gOver = ac.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      over.type = "triangle";
+      over.frequency.setValueAtTime(freq * 2, now);
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(vol, now + 0.025);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 2.4);
+      gOver.gain.setValueAtTime(0.0001, now);
+      gOver.gain.linearRampToValueAtTime(vol * 0.18, now + 0.015);
+      gOver.gain.exponentialRampToValueAtTime(0.0001, now + 0.65);
+
+      osc.connect(g);
+      over.connect(gOver);
+      gOver.connect(g);
+      g.connect(master);
+      g.connect(delayBus);
+      osc.start(now);
+      over.start(now);
+      osc.stop(now + 2.5);
+      over.stop(now + 0.75);
+    }
+
+    function tick() {
+      if (!playing || !ac) return;
+      const stepInBar = noteStep % 6;
+      if (stepInBar === 0) {
+        playPad(CHORDS[chordIdx % CHORDS.length]);
+      }
+      const line = MELODY[chordIdx % MELODY.length];
+      playPluck(line[stepInBar], stepInBar === 0 ? 0.09 : 0.062);
+      // Occasional soft lower bass bell
+      if (stepInBar === 3) {
+        playPluck(CHORDS[chordIdx % CHORDS.length][2], 0.038);
+      }
+      noteStep++;
+      if (noteStep % 6 === 0) chordIdx++;
+    }
+
+    function start() {
+      if (customAudioEl) {
+        playing = true;
+        customAudioEl.currentTime = customAudioEl.currentTime || 0;
+        customAudioEl.play().catch(() => {});
+        return true;
+      }
+      if (!ac && !init()) return false;
+      if (ac.state === "suspended") ac.resume().catch(() => {});
+      playing = true;
+      const now = ac.currentTime;
+      master.gain.cancelScheduledValues(now);
+      master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+      master.gain.linearRampToValueAtTime(0.72, now + 1.1);
+      tick();
+      if (timer) clearInterval(timer);
+      timer = setInterval(tick, 820);
+      return true;
+    }
+
+    function stop() {
+      playing = false;
+      if (customAudioEl) {
+        customAudioEl.pause();
+      }
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      if (ac && master) {
+        const now = ac.currentTime;
+        master.gain.cancelScheduledValues(now);
+        master.gain.setValueAtTime(Math.max(0.0001, master.gain.value), now);
+        master.gain.linearRampToValueAtTime(0.0001, now + 0.6);
+        setTimeout(() => {
+          if (!playing && ac && ac.state === "running") ac.suspend().catch(() => {});
+        }, 680);
+      }
+    }
+
+    function setCustomAudio(dataUrl, name) {
+      const wasPlaying = playing;
+      if (wasPlaying) stop();
+      if (dataUrl) {
+        if (!customAudioEl) {
+          customAudioEl = new Audio();
+          customAudioEl.loop = true;
+          customAudioEl.volume = 0.85;
+        }
+        customAudioEl.src = dataUrl;
+        customAudioName = name || "Custom song";
+      } else {
+        if (customAudioEl) {
+          customAudioEl.pause();
+          customAudioEl.removeAttribute("src");
+          customAudioEl = null;
+        }
+        customAudioName = "";
+      }
+      if (wasPlaying) start();
+    }
+
+    function toggle() {
+      if (playing) {
+        stop();
+        return false;
+      }
+      return start();
+    }
+
+    return {
+      toggle,
+      setCustomAudio,
+      getCustomName: () => customAudioName,
+      isPlaying: () => playing
+    };
+  })();
+
+  // Scene state
+  let vw = 0;
+  let vh = 0;
+  let dpr = 1;
+  let qualityIdx = 0;
+  let fpsSmooth = 60;
+  let lowFpsAccum = 0;
+  let lastTs = 0;
+  let elapsed = 0; // seconds inside the current playback
+  let bgCanvas = null;
+  let moonObj = null;
+
+  // Layout coordinates
+  const L = {
+    treeX: 0,
+    groundY: 0,
+    canopyX: 0,
+    canopyY: 0,
+    canopyRx: 0,
+    canopyRy: 0,
+    moonX: 0,
+    moonY: 0,
+    nameCenterY: 0,
+    nameMaxW: 0,
+    nameFontSize: 52
+  };
+
+  let stars = [];
+  let fireflies = [];
+  let rootStamps = [];
+  let branchStamps = [];
+  let blossoms = [];
+  let petals = [];
+  let nameGlowCanvas = null;
+  let nameGlowMeta = null;
+  let frameItems = [];
+  let ripples = [];
+  let sparks = [];
+  let openingBurstDone = false;
+  let finaleBurstTimer = 0;
+  let activeLightboxItem = null;
+  let uploadTargetIdx = 0;
+  const savedPhotos = new Array(PHOTOS.length).fill(null);
+
+  // Persistent photo storage (IndexedDB with localStorage fallback)
+  const PhotoStore = (() => {
+    const DB_NAME = "loveTreePhotosDB";
+    const STORE = "photos";
+    let dbPromise = null;
+
+    function openDB() {
+      if (dbPromise) return dbPromise;
+      dbPromise = new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = window.indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = () => {
+            const db = req.result;
+            if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => resolve(null);
+        } catch {
+          resolve(null);
+        }
+      });
+      return dbPromise;
+    }
+
+    async function loadAll() {
+      const db = await openDB();
+      if (db) {
+        await Promise.all(
+          PHOTOS.map((_, i) => new Promise((res) => {
+            try {
+              const tx = db.transaction(STORE, "readonly");
+              const req = tx.objectStore(STORE).get(`slot_${i}`);
+              req.onsuccess = () => { if (req.result) savedPhotos[i] = req.result; res(); };
+              req.onerror = () => res();
+            } catch { res(); }
+          }))
+        );
+      } else {
+        for (let i = 0; i < PHOTOS.length; i++) {
+          try {
+            const v = window.localStorage && window.localStorage.getItem(`love_tree_photo_${i}`);
+            if (v) savedPhotos[i] = v;
+          } catch {}
+        }
+      }
+      updatePhotosBtnState();
+    }
+
+    async function save(idx, dataUrl) {
+      savedPhotos[idx] = dataUrl;
+      updatePhotosBtnState();
+      const db = await openDB();
+      if (db) {
+        await new Promise((res) => {
+          try {
+            const tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).put(dataUrl, `slot_${idx}`);
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+          } catch { res(); }
+        });
+      } else {
+        try {
+          if (window.localStorage) window.localStorage.setItem(`love_tree_photo_${idx}`, dataUrl);
+        } catch {}
+      }
+    }
+
+    async function remove(idx) {
+      savedPhotos[idx] = null;
+      updatePhotosBtnState();
+      const db = await openDB();
+      if (db) {
+        await new Promise((res) => {
+          try {
+            const tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).delete(`slot_${idx}`);
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+          } catch { res(); }
+        });
+      } else {
+        try {
+          if (window.localStorage) window.localStorage.removeItem(`love_tree_photo_${idx}`);
+        } catch {}
+      }
+    }
+
+    async function saveMusic(dataUrl, name) {
+      const payload = { dataUrl, name: name || "Custom song" };
+      const db = await openDB();
+      if (db) {
+        await new Promise((res) => {
+          try {
+            const tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).put(payload, "custom_music");
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+          } catch { res(); }
+        });
+      } else {
+        try {
+          if (window.localStorage) window.localStorage.setItem("love_tree_music", JSON.stringify(payload));
+        } catch {}
+      }
+    }
+
+    async function loadMusic() {
+      const db = await openDB();
+      if (db) {
+        return new Promise((res) => {
+          try {
+            const tx = db.transaction(STORE, "readonly");
+            const req = tx.objectStore(STORE).get("custom_music");
+            req.onsuccess = () => res(req.result || null);
+            req.onerror = () => res(null);
+          } catch { res(null); }
+        });
+      }
+      try {
+        const raw = window.localStorage && window.localStorage.getItem("love_tree_music");
+        return raw ? JSON.parse(raw) : null;
+      } catch {
+        return null;
+      }
+    }
+
+    async function removeMusic() {
+      const db = await openDB();
+      if (db) {
+        await new Promise((res) => {
+          try {
+            const tx = db.transaction(STORE, "readwrite");
+            tx.objectStore(STORE).delete("custom_music");
+            tx.oncomplete = () => res();
+            tx.onerror = () => res();
+          } catch { res(); }
+        });
+      } else {
+        try {
+          if (window.localStorage) window.localStorage.removeItem("love_tree_music");
+        } catch {}
+      }
+    }
+
+    return { loadAll, save, remove, saveMusic, loadMusic, removeMusic };
+  })();
+
+  function updatePhotosBtnState() {
+    if (!photosBtn) return;
+    photosBtn.classList.toggle("has-saved", savedPhotos.some(Boolean));
+  }
+
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error("Read failed"));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(reader.result);
+        img.onload = () => {
+          const maxDim = 1350;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > maxDim || h > maxDim) {
+            const s = maxDim / Math.max(w, h);
+            w = Math.round(w * s);
+            h = Math.round(h * s);
+          }
+          const c = document.createElement("canvas");
+          c.width = w;
+          c.height = h;
+          const g = c.getContext("2d");
+          g.drawImage(img, 0, 0, w, h);
+          try {
+            resolve(c.toDataURL("image/jpeg", 0.88));
+          } catch {
+            resolve(reader.result);
+          }
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function spawnSparkBurst(cx, cy, count, speedMin, speedMax) {
+    const colors = ["#fff8dc", "#ffe08c", "#ffae78", "#ff8d85"];
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const spd = speedMin + Math.random() * (speedMax - speedMin);
+      sparks.push({
+        x: cx + (Math.random() - 0.5) * 14,
+        y: cy + (Math.random() - 0.5) * 10,
+        vx: Math.cos(a) * spd,
+        vy: Math.sin(a) * spd - 12,
+        life: 0,
+        maxLife: 0.9 + Math.random() * 1.1,
+        size: 6 + Math.random() * 11,
+        color: colors[i % colors.length]
+      });
+    }
+  }
+  let activeCounterIdx = -1;
+  let lastDisplayedCount = -1;
+  let framesStarted = false;
+  let tapHintShown = false;
+  let petalsBuilt = false;
+  let replayShown = false;
+  let musicTouched = false;
+  let reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // Build static sky + rolling hills + moon background offscreen canvas
+  function buildBackdrop() {
+    bgCanvas = document.createElement("canvas");
+    bgCanvas.width = Math.max(1, Math.round(vw * dpr));
+    bgCanvas.height = Math.max(1, Math.round(vh * dpr));
+    const g = bgCanvas.getContext("2d");
+    g.scale(dpr, dpr);
+
+    // Moonlit indigo sky gradient
+    const sky = g.createLinearGradient(0, 0, 0, L.groundY);
+    sky.addColorStop(0, "#050716");
+    sky.addColorStop(0.32, "#0b1130");
+    sky.addColorStop(0.7, "#161f49");
+    sky.addColorStop(1, "#252955");
+    g.fillStyle = sky;
+    g.fillRect(0, 0, vw, L.groundY + 2);
+
+    // Subtle horizon rose-indigo blush behind the tree
+    const mist = g.createRadialGradient(L.treeX, L.groundY, 10, L.treeX, L.groundY, Math.max(vw, vh) * 0.52);
+    mist.addColorStop(0, "rgba(196, 128, 128, 0.16)");
+    mist.addColorStop(0.45, "rgba(86, 82, 148, 0.10)");
+    mist.addColorStop(1, "rgba(12, 16, 42, 0)");
+    g.fillStyle = mist;
+    g.fillRect(0, 0, vw, L.groundY + 2);
+
+    // Moon glow atmosphere tint
+    const moonAtmo = g.createRadialGradient(L.moonX, L.moonY, 12, L.moonX, L.moonY, Math.min(vw, vh) * 0.45);
+    moonAtmo.addColorStop(0, "rgba(255, 240, 210, 0.12)");
+    moonAtmo.addColorStop(1, "rgba(20, 28, 64, 0)");
+    g.fillStyle = moonAtmo;
+    g.fillRect(0, 0, vw, L.groundY);
+
+    // Distant rolling hills
+    g.fillStyle = "#0e132b";
+    g.beginPath();
+    g.moveTo(0, L.groundY + 2);
+    for (let x = 0; x <= vw; x += 24) {
+      const h = Math.sin(x * 0.0065 + 0.6) * 20 + Math.cos(x * 0.013 + 1.2) * 10 + 18;
+      g.lineTo(x, L.groundY - h);
+    }
+    g.lineTo(vw, L.groundY + 2);
+    g.closePath();
+    g.fill();
+
+    // Closer softer hill ridge
+    g.fillStyle = "#090c1e";
+    g.beginPath();
+    g.moveTo(0, L.groundY + 4);
+    for (let x = 0; x <= vw; x += 20) {
+      const h = Math.sin(x * 0.009 - 0.8) * 12 + Math.cos(x * 0.019) * 5 + 6;
+      g.lineTo(x, L.groundY - h);
+    }
+    g.lineTo(vw, L.groundY + 4);
+    g.closePath();
+    g.fill();
+
+    // Subterranean soil band (roots live in warm shadowed earth)
+    const soil = g.createLinearGradient(0, L.groundY, 0, vh);
+    soil.addColorStop(0, "#120f1c");
+    soil.addColorStop(0.18, "#0d0a16");
+    soil.addColorStop(1, "#05040b");
+    g.fillStyle = soil;
+    g.fillRect(0, L.groundY, vw, vh - L.groundY);
+
+    // Warm faint subterranean ember glow under trunk collar
+    const earthGlow = g.createRadialGradient(
+      L.treeX, L.groundY + 12, 8,
+      L.treeX, L.groundY + (vh - L.groundY) * 0.35, Math.min(vw * 0.6, 360)
+    );
+    earthGlow.addColorStop(0, "rgba(186, 108, 56, 0.22)");
+    earthGlow.addColorStop(0.55, "rgba(120, 64, 42, 0.08)");
+    earthGlow.addColorStop(1, "rgba(8, 6, 14, 0)");
+    g.fillStyle = earthGlow;
+    g.fillRect(0, L.groundY, vw, vh - L.groundY);
+
+    // Delicate horizon line gleam
+    const hLine = g.createLinearGradient(0, 0, vw, 0);
+    hLine.addColorStop(0, "rgba(255, 210, 165, 0)");
+    hLine.addColorStop(0.5, "rgba(255, 206, 148, 0.34)");
+    hLine.addColorStop(1, "rgba(255, 210, 165, 0)");
+    g.fillStyle = hLine;
+    g.fillRect(0, L.groundY - 0.8, vw, 1.8);
+
+    // Tiny grass blade silhouettes near the horizon
+    const rng = mulberry32(42);
+    g.strokeStyle = "#080b18";
+    g.lineWidth = 1.2;
+    for (let x = 0; x < vw; x += 6 + rng() * 9) {
+      const gh = 4 + rng() * 10;
+      const tilt = (rng() - 0.5) * 6;
+      g.beginPath();
+      g.moveTo(x, L.groundY + 1);
+      g.quadraticCurveTo(x + tilt * 0.5, L.groundY - gh * 0.55, x + tilt, L.groundY - gh);
+      g.stroke();
+    }
+
+    const moonR = clamp(Math.min(vw, vh) * 0.068, 28, 54);
+    moonObj = makeMoonSprite(moonR);
+  }
+
+  function buildStarsAndFireflies() {
+    const rng = mulberry32(101);
+    const starCount = Math.round(clamp((vw * vh) / 5600, 65, 165));
+    stars = [];
+    for (let i = 0; i < starCount; i++) {
+      stars.push({
+        x: rng() * vw,
+        y: rng() * L.groundY * 0.88,
+        r: 0.55 + Math.pow(rng(), 2.2) * 1.65,
+        a: 0.25 + rng() * 0.72,
+        phase: rng() * Math.PI * 2,
+        speed: 0.6 + rng() * 1.8,
+        warm: rng() > 0.72
+      });
+    }
+
+    const ffCount = Math.round(clamp(vw / 18 + 18, 28, 52));
+    fireflies = [];
+    for (let i = 0; i < ffCount; i++) {
+      const homeX = rng() * vw;
+      const homeY = L.groundY * (0.2 + rng() * 0.82);
+      fireflies.push({
+        hx: homeX,
+        hy: homeY,
+        rx: 18 + rng() * 54,
+        ry: 12 + rng() * 34,
+        fx: 0.22 + rng() * 0.45,
+        fy: 0.3 + rng() * 0.55,
+        px: rng() * Math.PI * 2,
+        py: rng() * Math.PI * 2,
+        size: 6 + rng() * 11,
+        pulseSpeed: 1.1 + rng() * 2.1,
+        pulsePhase: rng() * Math.PI * 2
+      });
+    }
+  }
+
+  // Generate flowing-text tree (roots, trunk, boughs, twigs, canopy blossoms, photo anchors)
+  let photoAnchors = [];
+
+  function buildTree() {
+    const rng = mulberry32(20260214);
+    rootStamps = [];
+    branchStamps = [];
+    blossoms = [];
+    photoAnchors = [];
+
+    const unit = Math.min(vw, vh);
+    const trunkH = clamp(L.groundY * 0.42, 130, 290);
+    const forkY = L.groundY - trunkH * 0.74;
+
+    // ---------- 1. ROOTS (tiny flowing words below horizon) ----------
+    const rootCount = vw < 480 ? 11 : 15;
+    const soilDepth = vh - L.groundY;
+    for (let r = 0; r < rootCount; r++) {
+      const side = (r / (rootCount - 1)) * 2 - 1; // -1 to 1
+      const spreadX = side * (unit * (0.19 + rng() * 0.32) + (vw * 0.08));
+      const depthY = clamp(soilDepth * (0.34 + rng() * 0.56), 40, 150);
+      const p0 = { x: L.treeX + side * (4 + rng() * 12), y: L.groundY + 4 };
+      const p1 = { x: L.treeX + spreadX * 0.36 + (rng() - 0.5) * 24, y: L.groundY + depthY * 0.28 + rng() * 14 };
+      const p2 = { x: L.treeX + spreadX * 0.72 + (rng() - 0.5) * 32, y: L.groundY + depthY * 0.62 + rng() * 14 };
+      const p3 = { x: L.treeX + spreadX, y: L.groundY + depthY };
+
+      const steps = Math.round(9 + rng() * 6);
+      const baseDelay = rng() * 0.42;
+      for (let i = 0; i < steps; i++) {
+        const t = i / (steps - 1);
+        const pos = evalCubic(p0, p1, p2, p3, t);
+        const tan = evalCubicTan(p0, p1, p2, p3, t);
+        let angle = Math.atan2(tan.y, tan.x);
+        if (Math.cos(angle) < 0) angle += Math.PI; // keep words readable upright
+        const pIdx = Math.floor(rng() * PHRASES.length);
+        const isDim = t > 0.62 || rng() > 0.62;
+        rootStamps.push({
+          x: pos.x,
+          y: pos.y,
+          angle,
+          h: lerp(clamp(unit * 0.02, 7.5, 11.5), clamp(unit * 0.013, 5.2, 8.2), t),
+          phraseIdx: pIdx,
+          palette: isDim ? "rootDim" : "root",
+          alpha: lerp(0.88, 0.42, t),
+          appearAt: T.SEED_LAND + 0.12 + baseDelay + t * 2.15
+        });
+      }
+
+      // Secondary rootlet
+      if (r % 2 === 0) {
+        const branchT = 0.38 + rng() * 0.25;
+        const bp0 = evalCubic(p0, p1, p2, p3, branchT);
+        const bp1 = { x: bp0.x + side * (16 + rng() * 22), y: bp0.y + 18 + rng() * 18 };
+        const bp2 = { x: bp0.x + side * (36 + rng() * 44), y: bp0.y + 26 + rng() * 34 };
+        for (let j = 0; j < 6; j++) {
+          const jt = j / 5;
+          const pos = evalQuad(bp0, bp1, bp2, jt);
+          const tan = evalQuadTan(bp0, bp1, bp2, jt);
+          let angle = Math.atan2(tan.y, tan.x);
+          if (Math.cos(angle) < 0) angle += Math.PI;
+          rootStamps.push({
+            x: pos.x,
+            y: pos.y,
+            angle,
+            h: lerp(7.2, 5.0, jt),
+            phraseIdx: Math.floor(rng() * PHRASES.length),
+            palette: "rootDim",
+            alpha: lerp(0.62, 0.26, jt),
+            appearAt: T.SEED_LAND + 0.85 + branchT * 1.4 + jt * 1.15
+          });
+        }
+      }
+    }
+
+    // Helper: stamp words along a cubic branch curve (with width thickness in layered strands)
+    function stampBranch(p0, p1, p2, p3, wStart, wEnd, tStart, tEnd, strands, stepLen, palettePool) {
+      let approxLen = 0;
+      let prev = p0;
+      for (let k = 1; k <= 12; k++) {
+        const cur = evalCubic(p0, p1, p2, p3, k / 12);
+        approxLen += Math.hypot(cur.x - prev.x, cur.y - prev.y);
+        prev = cur;
+      }
+      const count = Math.max(4, Math.round(approxLen / stepLen));
+
+      for (let i = 0; i <= count; i++) {
+        const t = i / count;
+        const pos = evalCubic(p0, p1, p2, p3, t);
+        const tan = evalCubicTan(p0, p1, p2, p3, t);
+        const len = Math.hypot(tan.x, tan.y) || 1;
+        const nx = -tan.y / len;
+        const ny = tan.x / len;
+        let angle = Math.atan2(tan.y, tan.x);
+        if (Math.cos(angle) < 0) angle += Math.PI;
+        const halfW = lerp(wStart, wEnd, t) * 0.5;
+        const layerCount = Math.max(1, Math.round(lerp(strands, 1, t * 0.72)));
+
+        for (let s = 0; s < layerCount; s++) {
+          const frac = layerCount === 1 ? 0 : (s / (layerCount - 1)) * 2 - 1;
+          const jitterN = (rng() - 0.5) * (halfW * 0.35 + 1.5);
+          const ox = nx * (frac * halfW * 0.82 + jitterN);
+          const oy = ny * (frac * halfW * 0.82 + jitterN);
+          const pIdx = Math.floor(rng() * PHRASES.length);
+          const palette = palettePool[Math.floor(rng() * palettePool.length)];
+          const isEdge = Math.abs(frac) > 0.6;
+          branchStamps.push({
+            x: pos.x + ox,
+            y: pos.y + oy,
+            angle: angle + (rng() - 0.5) * 0.08,
+            h: lerp(clamp(unit * 0.028, 9.5, 14.5), clamp(unit * 0.017, 6.8, 10.5), t) * (0.85 + rng() * 0.32),
+            phraseIdx: pIdx,
+            palette: isEdge && rng() > 0.4 ? "gold" : palette,
+            alpha: isEdge ? 0.78 + rng() * 0.2 : 0.85 + rng() * 0.15,
+            appearAt: lerp(tStart, tEnd, t) + rng() * 0.28
+          });
+        }
+      }
+    }
+
+    // ---------- 2. TRUNK ----------
+    const trunkBaseW = clamp(unit * 0.115, 36, 72);
+    const trunkTopW  = clamp(unit * 0.056, 18, 36);
+    const tp0 = { x: L.treeX, y: L.groundY + 2 };
+    const tp1 = { x: L.treeX - unit * 0.02, y: L.groundY - trunkH * 0.28 };
+    const tp2 = { x: L.treeX + unit * 0.022, y: L.groundY - trunkH * 0.55 };
+    const tp3 = { x: L.treeX, y: forkY };
+    stampBranch(tp0, tp1, tp2, tp3, trunkBaseW, trunkTopW, T.TRUNK_START, T.TRUNK_START + 2.6, 5, 10, ["amber", "copper", "gold", "amber"]);
+
+    // Extra root-collar flare words so base feels grounded and lush
+    for (let i = 0; i < 18; i++) {
+      const f = (i / 17) * 2 - 1;
+      branchStamps.push({
+        x: L.treeX + f * trunkBaseW * 0.66,
+        y: L.groundY - 2 - Math.abs(f) * 3 + rng() * 6,
+        angle: f * 0.28 + (rng() - 0.5) * 0.14,
+        h: 7.5 + rng() * 4.5,
+        phraseIdx: Math.floor(rng() * PHRASES.length),
+        palette: rng() > 0.45 ? "amber" : "copper",
+        alpha: 0.82 - Math.abs(f) * 0.25,
+        appearAt: T.TRUNK_START + Math.abs(f) * 0.55
+      });
+    }
+
+    // ---------- PRIMARY BOUGHS, SECONDARY BRANCHES & TWIGS ----------
+    const boughDefs = [
+      { ang: -0.92, len: 1.05, curve: -0.25 },
+      { ang: -0.46, len: 0.96, curve: -0.14 },
+      { ang: -0.10, len: 0.84, curve:  0.04 },
+      { ang:  0.24, len: 0.88, curve:  0.08 },
+      { ang:  0.60, len: 0.98, curve:  0.18 },
+      { ang:  0.98, len: 1.02, curve:  0.28 }
+    ];
+
+    const branchTips = [];
+    const anchorCandidates = [];
+
+    boughDefs.forEach((b, idx) => {
+      const spreadX = Math.sin(b.ang) * L.canopyRx * b.len * 0.88;
+      const spreadY = -Math.cos(b.ang * 0.72) * L.canopyRy * b.len * 0.84;
+      const p0 = {
+        x: L.treeX + Math.sin(b.ang) * trunkTopW * 0.18,
+        y: forkY + Math.abs(b.ang) * 8
+      };
+      const p3 = {
+        x: L.canopyX + spreadX,
+        y: L.canopyY + spreadY + L.canopyRy * 0.22
+      };
+      const p1 = {
+        x: lerp(p0.x, p3.x, 0.34) + Math.sin(b.ang) * unit * 0.04,
+        y: lerp(p0.y, p3.y, 0.42) + unit * 0.025
+      };
+      const p2 = {
+        x: lerp(p0.x, p3.x, 0.72) + b.curve * unit * 0.06,
+        y: lerp(p0.y, p3.y, 0.76) - unit * 0.015
+      };
+
+      const startT = T.TRUNK_START + 2.0 + idx * 0.13;
+      const endT = startT + 2.1;
+      stampBranch(p0, p1, p2, p3, trunkTopW * 0.56, 8, startT, endT, 3, 12, ["amber", "gold", "copper"]);
+      branchTips.push({ x: p3.x, y: p3.y, r: L.canopyRx * 0.26 });
+
+      // Save candidate hanging spots on outer/mid boughs
+      const candPt = evalCubic(p0, p1, p2, p3, 0.58 + (idx % 2) * 0.14);
+      anchorCandidates.push({ x: candPt.x, y: candPt.y, idx });
+
+      // 2-3 secondary branches off each bough
+      const secCount = vw < 480 ? 2 : 3;
+      for (let s = 0; s < secCount; s++) {
+        const st = 0.36 + (s / secCount) * 0.46;
+        const sp0 = evalCubic(p0, p1, p2, p3, st);
+        const dir = (s % 2 === 0 ? -1 : 1);
+        const ang2 = b.ang + dir * (0.34 + rng() * 0.28);
+        const slen = unit * (0.14 + rng() * 0.11);
+        const sp3 = {
+          x: sp0.x + Math.sin(ang2) * slen * 1.15,
+          y: sp0.y - Math.abs(Math.cos(ang2 * 0.65)) * slen * 0.85
+        };
+        const sp1 = { x: lerp(sp0.x, sp3.x, 0.4), y: lerp(sp0.y, sp3.y, 0.5) - 6 };
+        const sp2 = { x: lerp(sp0.x, sp3.x, 0.75), y: lerp(sp0.y, sp3.y, 0.78) - 4 };
+        const sStart = lerp(startT, endT, st);
+        stampBranch(sp0, sp1, sp2, sp3, 10, 4.5, sStart, sStart + 1.35, 2, 13, ["amber", "gold"]);
+        branchTips.push({ x: sp3.x, y: sp3.y, r: L.canopyRx * 0.23 });
+        branchTips.push({ x: (sp0.x + sp3.x) * 0.5, y: (sp0.y + sp3.y) * 0.5 - 8, r: L.canopyRx * 0.18 });
+      }
+    });
+
+    // ---------- PHOTO ANCHOR POINTS ----------
+    // Select evenly spaced hanging coordinates tied directly to branches
+    const nPhotos = PHOTOS.length;
+    if (nPhotos > 0) {
+      const margin = Math.min(vw * 0.14, 72);
+      const usableW = Math.max(120, vw - margin * 2);
+      const frameW = clamp(
+        Math.min(usableW / Math.max(nPhotos, 1) - 12, Math.min(vw, vh) * 0.25),
+        74,
+        122
+      );
+      for (let i = 0; i < nPhotos; i++) {
+        const frac = nPhotos === 1 ? 0.5 : i / (nPhotos - 1);
+        const targetX = margin + usableW * (0.14 + frac * 0.72);
+        // Find closest branch anchor point horizontally, clamped gently near canopy underside
+        let best = anchorCandidates[0] || { x: L.canopyX, y: L.canopyY + L.canopyRy * 0.4 };
+        let bestDist = Infinity;
+        for (const c of anchorCandidates) {
+          const d = Math.abs(c.x - targetX);
+          if (d < bestDist) {
+            bestDist = d;
+            best = c;
+          }
+        }
+        const ax = nPhotos === 1 ? L.canopyX : lerp(best.x, targetX, 0.58);
+        const ay = clamp(best.y + 2, L.canopyY - L.canopyRy * 0.25, L.canopyY + L.canopyRy * 0.28);
+        const dropLen = clamp(vh * (0.048 + (i % 2) * 0.028), 24, 52);
+        photoAnchors.push({
+          ax,
+          ay,
+          dropLen,
+          frameW,
+          baseAngle: (i % 2 === 0 ? -1 : 1) * (0.025 + rng() * 0.03),
+          swayPhase: rng() * Math.PI * 2,
+          swayAmp: 0.035 + rng() * 0.028,
+          swayFreq: 0.72 + rng() * 0.26
+        });
+      }
+    }
+
+    // ---------- 3. THOUSANDS OF SMALL CORAL & WHITE WORD BLOSSOMS ----------
+    // Canopy shape uses lush romantic heart-tinted lobes around branch tips
+    const blossomPalettes = ["coral", "salmon", "blush", "white", "cream", "coral", "blush", "white"];
+
+    function inRomanticCrown(dx, dy) {
+      // Normalized coords inside canopy ellipse
+      const nx = dx / L.canopyRx;
+      const ny = dy / L.canopyRy;
+      // Subtle heart fullness: gently dip top-center and broaden upper cheeks
+      const topDip = Math.exp(-nx * nx * 11) * (ny < -0.15 ? 0.24 : 0);
+      const lobe = 1.0 + 0.12 * Math.sin(Math.atan2(ny, nx) * 5 + 0.4);
+      return nx * nx + (ny + topDip) * (ny + topDip) <= lobe * lobe;
+    }
+
+    for (let i = 0; i < MAX_BLOSSOMS; i++) {
+      let bx = 0, by = 0, layer = 1;
+
+      if (i < MAX_BLOSSOMS * 0.76 && branchTips.length > 0) {
+        // Cluster richly around branch tips for organic silhouette
+        const tip = branchTips[i % branchTips.length];
+        const a = rng() * Math.PI * 2;
+        const rad = Math.pow(rng(), 0.56) * tip.r;
+        bx = tip.x + Math.cos(a) * rad * 1.18;
+        by = tip.y + Math.sin(a) * rad * 0.86;
+      } else {
+        // Broad canopy fill inside romantic crown
+        for (let tries = 0; tries < 6; tries++) {
+          const a = rng() * Math.PI * 2;
+          const r = Math.pow(rng(), 0.52);
+          const dx = Math.cos(a) * r * L.canopyRx;
+          const dy = Math.sin(a) * r * L.canopyRy;
+          if (inRomanticCrown(dx, dy)) {
+            bx = L.canopyX + dx;
+            by = L.canopyY + dy;
+            break;
+          }
+          bx = L.canopyX + dx * 0.82;
+          by = L.canopyY + dy * 0.82;
+        }
+      }
+
+      // Layer 0: deeper twilight back layer, 1: lush mid coral, 2: sparkling white/blush foreground
+      const lr = rng();
+      layer = lr < 0.28 ? 0 : lr < 0.78 ? 1 : 2;
+
+      // Cycle cleanly through all 30 languages in blooming waves!
+      const waveIdx = Math.floor((i / MAX_BLOSSOMS) * PHRASES.length);
+      const phraseIdx = (waveIdx + (i % 3 === 0 ? Math.floor(rng() * 3) : 0)) % PHRASES.length;
+      const palette = layer === 2 && rng() > 0.35
+        ? (rng() > 0.45 ? "white" : "cream")
+        : layer === 0 && rng() > 0.4
+          ? "coral"
+          : blossomPalettes[Math.floor(rng() * blossomPalettes.length)];
+
+      // Radial timing + slight language wave progression
+      const distNorm = clamp(Math.hypot((bx - L.canopyX) / L.canopyRx, (by - L.canopyY) / L.canopyRy), 0, 1.2);
+      const spawnAt = T.BLOOM_START + (i / MAX_BLOSSOMS) * (T.BLOOM_END - T.BLOOM_START - 0.85) + distNorm * 0.35;
+
+      blossoms.push({
+        x: bx,
+        y: by,
+        angle: (rng() - 0.5) * 0.95,
+        h: layer === 0 ? 7 + rng() * 5.5 : layer === 1 ? 8 + rng() * 6 : 6.5 + rng() * 5,
+        phraseIdx,
+        palette,
+        layer,
+        baseAlpha: layer === 0 ? 0.52 + rng() * 0.24 : layer === 1 ? 0.72 + rng() * 0.24 : 0.86 + rng() * 0.14,
+        spawnAt,
+        swayPhase: rng() * Math.PI * 2,
+        swayAmp: 1.2 + rng() * 2.4,
+        // For quality throttling: every blossom gets a stable rank [0, 1]
+        qRank: rng()
+      });
+    }
+
+    // Sort by spawn order only for counter logic; render by layer
+    blossoms.sort((a, b) => a.spawnAt - b.spawnAt);
+    // Keep stable spawn order index for fast counter counting
+    for (let i = 0; i < blossoms.length; i++) {
+      blossoms[i].orderIdx = i;
+    }
+  }
+
+  // Sample target petal coordinates forming HER_NAME from an offscreen text mask
+  function buildNamePetals() {
+    petals = [];
+    const rng = mulberry32(9991);
+    const maxW = Math.min(vw * 0.86, 620);
+    const fontFamily = NAME_FONT_STACK;
+    const isRtlName = RTL_NAME_RE.test(HER_NAME);
+
+    const mask = document.createElement("canvas");
+    const mCtx = mask.getContext("2d");
+    if (isRtlName) mCtx.direction = "rtl";
+
+    // Iteratively fit HER_NAME comfortably inside maxW
+    let fontSize = clamp(Math.min(vw * 0.16, vh * 0.105), 34, 86);
+    mCtx.font = `600 ${fontSize}px ${fontFamily}`;
+    let measuredW = mCtx.measureText(HER_NAME).width;
+    while (measuredW > maxW && fontSize > 22) {
+      fontSize -= 2;
+      mCtx.font = `600 ${fontSize}px ${fontFamily}`;
+      measuredW = mCtx.measureText(HER_NAME).width;
+    }
+    L.nameFontSize = fontSize;
+
+    const padX = 22;
+    const padY = 18;
+    const mw = Math.ceil(measuredW + padX * 2);
+    const mh = Math.ceil(fontSize * 1.48 + padY * 2);
+    mask.width = mw;
+    mask.height = mh;
+    const g = mask.getContext("2d");
+    if (isRtlName) g.direction = "rtl";
+    g.font = `600 ${fontSize}px ${fontFamily}`;
+    g.textAlign = "center";
+    g.textBaseline = "middle";
+    g.fillStyle = "#ffffff";
+    g.fillText(HER_NAME, mw / 2, mh / 2);
+
+    // Also pre-render a whisper-soft glowing backdrop copy of HER_NAME for crystal readability
+    const glowC = document.createElement("canvas");
+    glowC.width = mw;
+    glowC.height = mh;
+    const gg = glowC.getContext("2d");
+    if (isRtlName) gg.direction = "rtl";
+    gg.font = `600 ${fontSize}px ${fontFamily}`;
+    gg.textAlign = "center";
+    gg.textBaseline = "middle";
+    gg.shadowColor = "rgba(255, 178, 152, 0.8)";
+    gg.shadowBlur = 18;
+    gg.fillStyle = "rgba(255, 240, 228, 0.36)";
+    gg.fillText(HER_NAME, mw / 2, mh / 2);
+    gg.shadowBlur = 0;
+    gg.fillStyle = "rgba(255, 246, 238, 0.42)";
+    gg.fillText(HER_NAME, mw / 2, mh / 2);
+    nameGlowCanvas = glowC;
+    nameGlowMeta = { mw, mh };
+
+    // Extract filled pixels on a clean grid
+    const data = g.getImageData(0, 0, mw, mh).data;
+    const step = clamp(Math.round(fontSize / 16), 2, 4);
+    const candidates = [];
+    for (let y = 0; y < mh; y += step) {
+      for (let x = 0; x < mw; x += step) {
+        if (data[(y * mw + x) * 4 + 3] > 140) {
+          candidates.push({
+            tx: L.treeX + (x - mw / 2),
+            ty: L.nameCenterY + (y - mh / 2)
+          });
+        }
+      }
+    }
+
+    // Shuffle candidates so petals fill in organically across the whole name
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      const tmp = candidates[i];
+      candidates[i] = candidates[j];
+      candidates[j] = tmp;
+    }
+
+    const q = QUALITY_LEVELS[qualityIdx];
+    const targetCount = Math.min(candidates.length, q.namePtsCap);
+    const dotKeys = ["coral", "salmon", "blush", "white", "gold"];
+    const wordKeys = ["coral", "blush", "white", "cream"];
+
+    for (let i = 0; i < targetCount; i++) {
+      const pt = candidates[i];
+      const src = blossoms[i % Math.max(1, blossoms.length)] || { x: L.canopyX, y: L.canopyY };
+      const useWord = i % 9 === 0; // delicate mix of micro word-petals & crisp glowing petals
+      const startAt = T.PETALS_START + (i / Math.max(1, targetCount)) * 1.95 + rng() * 0.45;
+      const dur = 1.9 + rng() * 1.35;
+      petals.push({
+        type: "name",
+        sx: src.x + (rng() - 0.5) * 18,
+        sy: src.y + (rng() - 0.5) * 18,
+        tx: pt.tx + (rng() - 0.5) * 1.6,
+        ty: pt.ty + (rng() - 0.5) * 1.6,
+        swirl: (rng() - 0.5) * Math.min(vw * 0.36, 170),
+        startAt,
+        dur,
+        rot0: rng() * Math.PI * 2,
+        spin: (rng() - 0.5) * 5.2,
+        useWord,
+        phraseIdx: Math.floor(rng() * PHRASES.length),
+        palette: useWord
+          ? wordKeys[Math.floor(rng() * wordKeys.length)]
+          : dotKeys[Math.floor(rng() * dotKeys.length)],
+        scale: useWord ? 0.55 + rng() * 0.25 : 0.62 + rng() * 0.48,
+        twinklePhase: rng() * Math.PI * 2
+      });
+    }
+
+    // Add gentle ambient drifting petals that continuously fall forever
+    const ambientCount = Math.round(46 * q.petalMult);
+    for (let i = 0; i < ambientCount; i++) {
+      petals.push({
+        type: "ambient",
+        x: rng() * vw,
+        y: -20 + rng() * vh,
+        vx: -14 + rng() * 28,
+        vy: 18 + rng() * 28,
+        swayAmp: 12 + rng() * 24,
+        swayFreq: 0.7 + rng() * 1.2,
+        phase: rng() * Math.PI * 2,
+        rot: rng() * Math.PI * 2,
+        spin: (rng() - 0.5) * 1.6,
+        useWord: i % 5 === 0,
+        phraseIdx: Math.floor(rng() * PHRASES.length),
+        palette: dotKeys[Math.floor(rng() * dotKeys.length)],
+        scale: 0.55 + rng() * 0.55
+      });
+    }
+
+    petalsBuilt = true;
+  }
+
+  // Create paper photo frame DOM elements with soft illustrated placeholders
+  const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII"];
+
+  function placeholderSvgMarkup() {
+    return `
+      <svg viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <circle cx="68" cy="28" r="15" fill="rgba(255,244,224,0.88)" />
+        <circle cx="74" cy="24" r="12.5" fill="#3b335c" />
+        <path d="M16 82C30 66 48 54 78 40" stroke="rgba(255,232,208,0.82)" stroke-width="2" stroke-linecap="round" />
+        <circle cx="40" cy="59" r="5.5" fill="rgba(255,148,136,0.9)" />
+        <circle cx="52" cy="50" r="4.5" fill="rgba(255,240,234,0.92)" />
+        <circle cx="65" cy="46" r="5.8" fill="rgba(255,184,174,0.88)" />
+        <circle cx="30" cy="68" r="4" fill="rgba(255,226,216,0.82)" />
+        <circle cx="28" cy="24" r="1.5" fill="rgba(255,245,232,0.85)" />
+        <circle cx="44" cy="18" r="1.2" fill="rgba(255,245,232,0.72)" />
+      </svg>`;
+  }
+
+  function buildPhotoFrames() {
+    framesLayer.innerHTML = "";
+    frameItems = [];
+
+    PHOTOS.forEach((rawSrc, i) => {
+      const anchor = photoAnchors[i];
+      if (!anchor) return;
+      const src = savedPhotos[i] || rawSrc;
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "photo-frame";
+      btn.style.setProperty("--frame-w", `${anchor.frameW}px`);
+      btn.setAttribute("aria-label", `Open memory ${i + 1}`);
+
+      const pin = document.createElement("span");
+      pin.className = "frame-pin";
+
+      const inner = document.createElement("div");
+      inner.className = "photo-frame-inner";
+
+      const media = document.createElement("div");
+      media.className = "frame-media";
+
+      const ph = document.createElement("div");
+      ph.className = "frame-placeholder";
+      const label = ROMAN[i] || `${i + 1}`;
+      ph.innerHTML = `${placeholderSvgMarkup()}<span>Memory ${label}</span>`;
+
+      const img = document.createElement("img");
+      img.alt = `${HER_NAME} — Memory ${label}`;
+      img.decoding = "async";
+
+      const item = {
+        idx: i,
+        el: btn,
+        imgEl: img,
+        anchor,
+        src,
+        loaded: false,
+        failed: false,
+        label: `Memory ${label}`,
+        unfolded: false,
+        showAt: T.FRAMES_START + i * T.FRAME_STAGGER
+      };
+
+      img.addEventListener("load", () => {
+        item.loaded = true;
+        item.failed = false;
+        img.classList.add("loaded");
+      });
+      img.addEventListener("error", () => {
+        item.loaded = false;
+        item.failed = true;
+        img.classList.remove("loaded");
+      });
+      if (src) {
+        img.src = src;
+      } else {
+        item.failed = true;
+      }
+
+      const cap = document.createElement("div");
+      cap.className = "frame-caption";
+      cap.textContent = label;
+
+      media.appendChild(ph);
+      media.appendChild(img);
+      inner.appendChild(media);
+      inner.appendChild(cap);
+      btn.appendChild(pin);
+      btn.appendChild(inner);
+
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openLightbox(item);
+      });
+
+      framesLayer.appendChild(btn);
+      frameItems.push(item);
+    });
+  }
+
+  function applyPhotoToSlot(idx, dataUrlOrNull) {
+    const item = frameItems[idx];
+    if (!item) return;
+    const nextSrc = dataUrlOrNull || PHOTOS[idx];
+    item.src = nextSrc;
+    item.loaded = false;
+    item.failed = !nextSrc;
+    item.imgEl.classList.remove("loaded");
+    if (nextSrc) {
+      item.imgEl.src = nextSrc;
+    } else {
+      item.imgEl.removeAttribute("src");
+    }
+    if (activeLightboxItem && activeLightboxItem.idx === idx && lightbox.classList.contains("open")) {
+      if (nextSrc) {
+        lightboxImg.src = nextSrc;
+        lightboxImg.classList.add("show");
+        lightboxPlaceholder.classList.add("hidden");
+      } else {
+        openLightbox(item);
+      }
+    }
+  }
+
+  function renderPhotoManager() {
+    if (!pmSlots) return;
+    pmSlots.innerHTML = "";
+    PHOTOS.forEach((rawSrc, i) => {
+      const label = `Memory ${ROMAN[i] || i + 1}`;
+      const saved = savedPhotos[i];
+      const item = frameItems[i];
+      const hasPreview = Boolean(saved || (item && item.loaded && !item.failed));
+      const previewSrc = saved || (item && item.src);
+
+      const row = document.createElement("div");
+      row.className = "pm-slot";
+
+      const thumb = document.createElement("div");
+      thumb.className = "pm-thumb";
+      if (hasPreview && previewSrc) {
+        const im = document.createElement("img");
+        im.src = previewSrc;
+        im.alt = label;
+        thumb.appendChild(im);
+      } else {
+        const sp = document.createElement("span");
+        sp.className = "pm-thumb-empty";
+        sp.textContent = ROMAN[i] || `${i + 1}`;
+        thumb.appendChild(sp);
+      }
+
+      const info = document.createElement("div");
+      info.className = "pm-info";
+      const nm = document.createElement("div");
+      nm.className = "pm-slot-name";
+      nm.textContent = label;
+      const st = document.createElement("div");
+      st.className = "pm-slot-status";
+      st.textContent = saved ? "Uploaded & saved" : (item && item.loaded ? `Loaded (${rawSrc})` : "No photo yet");
+      info.appendChild(nm);
+      info.appendChild(st);
+
+      const btns = document.createElement("div");
+      btns.className = "pm-slot-btns";
+      const upBtn = document.createElement("button");
+      upBtn.type = "button";
+      upBtn.className = "pm-btn";
+      upBtn.textContent = saved ? "Change" : "Upload";
+      upBtn.addEventListener("click", () => {
+        uploadTargetIdx = i;
+        photoFileInput.value = "";
+        photoFileInput.click();
+      });
+      btns.appendChild(upBtn);
+
+      if (saved) {
+        const clr = document.createElement("button");
+        clr.type = "button";
+        clr.className = "pm-btn-clear";
+        clr.textContent = "Reset";
+        clr.addEventListener("click", async () => {
+          await PhotoStore.remove(i);
+          applyPhotoToSlot(i, null);
+          renderPhotoManager();
+          pmStatus.textContent = `${label} reset.`;
+        });
+        btns.appendChild(clr);
+      }
+
+      row.appendChild(thumb);
+      row.appendChild(info);
+      row.appendChild(btns);
+      pmSlots.appendChild(row);
+    });
+  }
+
+  function renderMusicManagerRow() {
+    if (!pmMusicStatus || !pmMusicResetBtn) return;
+    const customName = LoveMusic.getCustomName();
+    if (customName) {
+      pmMusicStatus.textContent = `Saved: ${customName}`;
+      pmMusicResetBtn.style.display = "inline-block";
+    } else {
+      pmMusicStatus.textContent = "Default soft melody";
+      pmMusicResetBtn.style.display = "none";
+    }
+  }
+
+  function openPhotoManager() {
+    pmStatus.textContent = "";
+    renderPhotoManager();
+    renderMusicManagerRow();
+    photoManager.classList.add("open");
+  }
+
+  function closePhotoManager() {
+    photoManager.classList.remove("open");
+  }
+
+  if (photosBtn) photosBtn.addEventListener("click", openPhotoManager);
+  if (pmClose) pmClose.addEventListener("click", closePhotoManager);
+  if (photoManager) {
+    photoManager.addEventListener("click", (e) => {
+      if (e.target === photoManager) closePhotoManager();
+    });
+  }
+
+  if (lightboxUploadBtn) {
+    lightboxUploadBtn.addEventListener("click", () => {
+      if (!activeLightboxItem) return;
+      uploadTargetIdx = activeLightboxItem.idx;
+      photoFileInput.value = "";
+      photoFileInput.click();
+    });
+  }
+
+  if (photoFileInput) {
+    photoFileInput.addEventListener("change", async () => {
+      const file = photoFileInput.files && photoFileInput.files[0];
+      if (!file) return;
+      if (pmStatus) pmStatus.textContent = "Saving photo...";
+      try {
+        const dataUrl = await compressImageFile(file);
+        await PhotoStore.save(uploadTargetIdx, dataUrl);
+        applyPhotoToSlot(uploadTargetIdx, dataUrl);
+        renderPhotoManager();
+        if (pmStatus) pmStatus.textContent = `Memory ${ROMAN[uploadTargetIdx] || uploadTargetIdx + 1} saved!`;
+      } catch {
+        if (pmStatus) pmStatus.textContent = "Could not save photo. Try a smaller image.";
+      }
+    });
+  }
+
+  if (pmMusicUploadBtn && musicFileInput) {
+    pmMusicUploadBtn.addEventListener("click", () => {
+      musicFileInput.value = "";
+      musicFileInput.click();
+    });
+    musicFileInput.addEventListener("change", () => {
+      const file = musicFileInput.files && musicFileInput.files[0];
+      if (!file) return;
+      if (pmStatus) pmStatus.textContent = "Saving song...";
+      const reader = new FileReader();
+      reader.onerror = () => {
+        if (pmStatus) pmStatus.textContent = "Could not read audio file.";
+      };
+      reader.onload = async () => {
+        try {
+          await PhotoStore.saveMusic(reader.result, file.name);
+          LoveMusic.setCustomAudio(reader.result, file.name);
+          renderMusicManagerRow();
+          if (pmStatus) pmStatus.textContent = "Song saved! Tap Music to play.";
+        } catch {
+          if (pmStatus) pmStatus.textContent = "Could not save song. Try a smaller audio file.";
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  if (pmMusicResetBtn) {
+    pmMusicResetBtn.addEventListener("click", async () => {
+      await PhotoStore.removeMusic();
+      LoveMusic.setCustomAudio(null, "");
+      renderMusicManagerRow();
+      if (pmStatus) pmStatus.textContent = "Restored default melody.";
+    });
+  }
+
+  function openLightbox(item) {
+    activeLightboxItem = item;
+    lightboxCaption.textContent = `${HER_NAME} · ${item.label}`;
+    if (item.loaded && !item.failed) {
+      lightboxImg.src = item.src;
+      lightboxImg.classList.add("show");
+      lightboxPlaceholder.classList.add("hidden");
+    } else {
+      lightboxImg.removeAttribute("src");
+      lightboxImg.classList.remove("show");
+      lightboxPhTitle.textContent = `${HER_NAME} · ${item.label}`;
+      lightboxPhHint.textContent = "Tap Upload below to add & save a photo";
+      lightboxPlaceholder.classList.remove("hidden");
+    }
+    lightbox.classList.add("open");
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove("open");
+  }
+
+  lightboxClose.addEventListener("click", closeLightbox);
+  lightbox.addEventListener("click", (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (photoManager && photoManager.classList.contains("open")) closePhotoManager();
+      else if (lightbox.classList.contains("open")) closeLightbox();
+    }
+  });
+
+  // Compute responsive geometry for any phone / tablet / desktop aspect ratio
+  function computeLayout() {
+    vw = window.innerWidth;
+    vh = window.innerHeight;
+    const q = QUALITY_LEVELS[qualityIdx];
+    dpr = Math.min(window.devicePixelRatio || 1, q.dprCap);
+
+    canvas.width = Math.max(1, Math.round(vw * dpr));
+    canvas.height = Math.max(1, Math.round(vh * dpr));
+    canvas.style.width = `${vw}px`;
+    canvas.style.height = `${vh}px`;
+
+    const isShort = vh < 520;
+    L.treeX = vw * 0.5;
+    L.groundY = isShort ? vh * 0.78 : vh * 0.74;
+    L.canopyX = L.treeX;
+    L.canopyY = isShort ? vh * 0.34 : vh * 0.33;
+    L.canopyRx = clamp(vw * 0.41, 132, Math.min(vw * 0.43, 300));
+    L.canopyRy = clamp(vh * (isShort ? 0.24 : 0.205), 86, 175);
+    L.moonX = clamp(vw * 0.80, vw - 140, vw - 52);
+    L.moonY = clamp(vh * 0.145, 62, 128);
+    // Keep HER_NAME centered in the calm glowing band beneath branches & above MESSAGE
+    L.nameCenterY = isShort ? vh * 0.58 : vh * 0.655;
+  }
+
+  function rebuildAll(preserveElapsed) {
+    computeLayout();
+    buildBackdrop();
+    buildStarsAndFireflies();
+    buildTree();
+    buildPhotoFrames();
+    buildNamePetals();
+
+    if (preserveElapsed) {
+      // Restore frame visibility instantaneously on resize/orientation change
+      for (const item of frameItems) {
+        if (elapsed >= item.showAt) {
+          item.el.classList.add("shown", "unfolded");
+          item.unfolded = true;
+        }
+      }
+    }
+  }
+
+  function resetAnimation() {
+    closeLightbox();
+    closePhotoManager();
+    elapsed = 0;
+    ripples = [];
+    sparks = [];
+    openingBurstDone = false;
+    finaleBurstTimer = 0;
+    activeCounterIdx = -1;
+    lastDisplayedCount = -1;
+    framesStarted = false;
+    tapHintShown = false;
+    replayShown = false;
+
+    counterPill.classList.remove("visible", "subtle");
+    counterNum.textContent = "0";
+    finaleVeil.classList.remove("active");
+    if (finaleNewYear) finaleNewYear.classList.remove("visible");
+    finaleMessage.classList.remove("visible");
+    finaleSignature.classList.remove("visible");
+    replayBtn.classList.remove("visible");
+    tapFrameHint.classList.remove("visible");
+
+    for (const item of frameItems) {
+      item.unfolded = false;
+      item.el.classList.remove("shown", "unfolded");
+    }
+
+    if (!musicTouched) {
+      soundHint.classList.add("visible");
+    }
+  }
+
+  replayBtn.addEventListener("click", () => {
+    resetAnimation();
+  });
+
+  musicBtn.addEventListener("click", () => {
+    musicTouched = true;
+    soundHint.classList.remove("visible");
+    const on = LoveMusic.toggle();
+    musicBtn.classList.toggle("playing", on);
+    musicBtn.setAttribute("aria-pressed", on ? "true" : "false");
+    musicLabel.textContent = on ? "On" : "Music";
+  });
+
+  // Fast transform-based draw helper for pre-rendered phrase sprites (avoids save/restore overhead)
+  function drawPhraseSprite(phraseIdx, palette, x, y, targetH, angle, alpha) {
+    if (alpha <= 0.01) return;
+    const sp = getPhraseSprite(phraseIdx, palette);
+    const drawH = targetH;
+    const drawW = drawH * sp.aspect;
+    ctx.globalAlpha = alpha;
+    if (angle) {
+      const cos = Math.cos(angle) * dpr;
+      const sin = Math.sin(angle) * dpr;
+      ctx.setTransform(cos, sin, -sin, cos, x * dpr, y * dpr);
+    } else {
+      ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
+    }
+    ctx.drawImage(sp.canvas, -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+  }
+
+  function resetTransform() {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.globalAlpha = 1;
+  }
+
+  // Adaptive frame-rate protection for mid-range phones
+  function updateQuality(dt) {
+    if (dt <= 0 || dt > 0.25) return;
+    const instFps = 1 / dt;
+    fpsSmooth = fpsSmooth * 0.9 + instFps * 0.1;
+
+    if (fpsSmooth < 40 && qualityIdx < QUALITY_LEVELS.length - 1) {
+      lowFpsAccum += dt;
+      if (lowFpsAccum > 1.8) {
+        lowFpsAccum = 0;
+        qualityIdx++;
+        // Dynamically reduce DPR on slow GPUs without rebuilding the whole story
+        const q = QUALITY_LEVELS[qualityIdx];
+        if (dpr > q.dprCap) {
+          dpr = q.dprCap;
+          canvas.width = Math.max(1, Math.round(vw * dpr));
+          canvas.height = Math.max(1, Math.round(vh * dpr));
+          buildBackdrop();
+        }
+      }
+    } else {
+      lowFpsAccum = Math.max(0, lowFpsAccum - dt * 0.5);
+    }
+  }
+
+  function renderFrame(ts) {
+    requestAnimationFrame(renderFrame);
+    if (!lastTs) lastTs = ts;
+    const rawDt = (ts - lastTs) / 1000;
+    lastTs = ts;
+    const dt = Math.min(rawDt, 0.05);
+    updateQuality(rawDt);
+
+    const paused = lightbox.classList.contains("open") || (photoManager && photoManager.classList.contains("open"));
+    if (!paused) {
+      elapsed += dt;
+    }
+
+    const q = QUALITY_LEVELS[qualityIdx];
+    const t = elapsed;
+
+    // Reset transform to crisp DPR
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // ---------- SKY, HILLS, MOON & SOIL BACKDROP ----------
+    if (bgCanvas) {
+      ctx.drawImage(bgCanvas, 0, 0, vw, vh);
+    }
+
+    // ---------- TWINKLING STARS ----------
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      const twinkle = 0.55 + 0.45 * Math.sin(t * s.speed + s.phase);
+      ctx.globalAlpha = s.a * twinkle;
+      ctx.fillStyle = s.warm ? "#fff1d6" : "#dde8ff";
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ---------- MOON ----------
+    if (moonObj) {
+      ctx.drawImage(
+        moonObj.canvas,
+        L.moonX - moonObj.half,
+        L.moonY - moonObj.half,
+        moonObj.half * 2,
+        moonObj.half * 2
+      );
+    }
+
+    // ---------- SOFT WARM SOUND HINT IN OPENING ----------
+    if (!musicTouched && t > 0.6 && t < 8.5) {
+      soundHint.classList.add("visible");
+    } else if (t >= 8.5) {
+      soundHint.classList.remove("visible");
+    }
+
+    // ---------- OPENING: "HAPPY NEW YEAR" WITH SPARKS ----------
+    if (t < 3.6) {
+      const nyIn = easeOutCubic(t / 0.9);
+      const nyOut = t > 2.2 ? 1 - easeInOutCubic((t - 2.2) / 1.2) : 1;
+      const nyAlpha = nyIn * nyOut;
+      const nyY = L.groundY * 0.34;
+      if (!openingBurstDone && t > 0.25) {
+        openingBurstDone = true;
+        spawnSparkBurst(L.treeX - vw * 0.14, nyY - 6, 16, 20, 72);
+        spawnSparkBurst(L.treeX + vw * 0.14, nyY - 6, 16, 20, 72);
+      }
+      if (nyAlpha > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = nyAlpha;
+        ctx.font = `600 ${clamp(vw * 0.068, 22, 42)}px "Iowan Old Style", "Palatino Linotype", Georgia, serif`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.shadowColor = "rgba(255, 212, 120, 0.85)";
+        ctx.shadowBlur = 18;
+        ctx.fillStyle = "#ffe8b4";
+        ctx.fillText("Happy New Year", L.treeX, nyY);
+        ctx.restore();
+      }
+    }
+
+    // ---------- SCENE 1: FALLING GLOWING SEED & LANDING RIPPLE ----------
+    if (t < T.SEED_LAND + 1.4) {
+      if (t >= T.SEED_FALL_START && t < T.SEED_LAND) {
+        const p = (t - T.SEED_FALL_START) / (T.SEED_LAND - T.SEED_FALL_START);
+        const eased = Math.pow(p, 1.32);
+        const sy = lerp(-24, L.groundY, eased);
+        const sx = L.treeX + Math.sin(p * Math.PI * 2.2) * (1 - p) * 26;
+
+        // Soft glowing trail
+        for (let k = 1; k <= 8; k++) {
+          const tp = Math.max(0, p - k * 0.025);
+          const te = Math.pow(tp, 1.32);
+          const ty = lerp(-24, L.groundY, te);
+          const tx = L.treeX + Math.sin(tp * Math.PI * 2.2) * (1 - tp) * 26;
+          const r = (1 - k / 9) * 22;
+          ctx.globalAlpha = (1 - k / 9) * 0.5;
+          ctx.drawImage(GLOW.seed, tx - r, ty - r, r * 2, r * 2);
+        }
+
+        // Seed halo + core
+        const pulse = 1 + 0.12 * Math.sin(t * 9);
+        const sr = 42 * pulse;
+        ctx.globalAlpha = 0.95;
+        ctx.drawImage(GLOW.seed, sx - sr, sy - sr, sr * 2, sr * 2);
+        ctx.fillStyle = "#fff9e8";
+        ctx.beginPath();
+        ctx.ellipse(sx, sy, 3.6, 5.2, Math.sin(p * 6) * 0.18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalAlpha = 1;
+
+        // Tiny whispered phrase drifting alongside seed
+        drawPhraseSprite(0, "gold", sx, sy - 20, 12, Math.sin(p * 4) * 0.06, clamp(p * 3, 0, 0.85));
+        resetTransform();
+      }
+
+      if (t >= T.SEED_LAND) {
+        const dtLand = t - T.SEED_LAND;
+        if (ripples.length === 0) {
+          ripples.push({ born: T.SEED_LAND });
+          ripples.push({ born: T.SEED_LAND + 0.25 });
+        }
+        // Soft ground flash
+        const flashA = Math.max(0, 1 - dtLand * 1.15);
+        if (flashA > 0) {
+          const fr = 64 + dtLand * 110;
+          ctx.globalAlpha = flashA * 0.72;
+          ctx.drawImage(GLOW.warmMist, L.treeX - fr, L.groundY - fr * 0.5, fr * 2, fr);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+
+    // Draw expanding ground ripples
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const age = t - ripples[i].born;
+      if (age > 1.8) {
+        ripples.splice(i, 1);
+        continue;
+      }
+      if (age < 0) continue;
+      const p = age / 1.8;
+      ctx.save();
+      ctx.globalAlpha = (1 - p) * 0.55;
+      ctx.strokeStyle = "#ffd694";
+      ctx.lineWidth = 1.6 * (1 - p) + 0.4;
+      ctx.beginPath();
+      ctx.ellipse(L.treeX, L.groundY + 2, 12 + p * 120, 3 + p * 18, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // ---------- SCENE 1: ROOTS IN TINY WORDS ----------
+    const finaleDim = t > T.PETALS_START ? clamp((t - T.PETALS_START) / 2.2, 0, 0.42) : 0;
+    if (t >= T.SEED_LAND) {
+      for (let i = 0; i < rootStamps.length; i++) {
+        const rs = rootStamps[i];
+        if (t < rs.appearAt) continue;
+        const p = easeOutCubic((t - rs.appearAt) / 0.55);
+        drawPhraseSprite(rs.phraseIdx, rs.palette, rs.x, rs.y, rs.h, rs.angle, rs.alpha * p * (1 - finaleDim * 0.75));
+      }
+      resetTransform();
+    }
+
+    // ---------- SOFT AMBIENT GLOW BEHIND TRUNK & CANOPY ----------
+    if (t >= T.TRUNK_START) {
+      const tg = clamp((t - T.TRUNK_START) / 4.2, 0, 1);
+      ctx.globalAlpha = tg * 0.6;
+      const mw = L.canopyRx * 1.45;
+      ctx.drawImage(GLOW.warmMist, L.treeX - mw * 0.5, L.groundY - L.canopyRy * 1.45, mw, L.canopyRy * 1.55);
+      ctx.globalAlpha = 1;
+    }
+    if (t >= T.BLOOM_START) {
+      const bg = clamp((t - T.BLOOM_START) / 5.5, 0, 1);
+      ctx.globalAlpha = bg * 0.85 * (1 - finaleDim * 0.2);
+      const cr = L.canopyRx * 1.28;
+      ctx.drawImage(GLOW.coralBloom, L.canopyX - cr, L.canopyY - L.canopyRy * 1.28, cr * 2, L.canopyRy * 2.55);
+      ctx.globalAlpha = 1;
+    }
+
+    // ---------- BACK LAYER BLOSSOMS (behind trunk/branches) ----------
+    const qScale = q.scale;
+    let openedCount = 0;
+    let renderedCount = 0;
+    let latestPhraseIdx = -1;
+
+    if (t >= T.BLOOM_START) {
+      for (let i = 0; i < blossoms.length; i++) {
+        const b = blossoms[i];
+        if (t < b.spawnAt) break; // sorted by spawnAt!
+        openedCount++;
+        if (b.qRank > qScale) continue;
+        renderedCount++;
+        latestPhraseIdx = b.phraseIdx;
+        if (b.layer !== 0) continue;
+        const p = easeOutBack((t - b.spawnAt) / 0.72);
+        const sway = reducedMotion ? 0 : Math.sin(t * 0.9 + b.swayPhase) * b.swayAmp;
+        drawPhraseSprite(
+          b.phraseIdx,
+          b.palette,
+          b.x + sway,
+          b.y + sway * 0.25,
+          b.h * (0.35 + 0.65 * p),
+          b.angle,
+          b.baseAlpha * clamp(p, 0, 1) * (1 - finaleDim * 0.22)
+        );
+      }
+      resetTransform();
+    }
+
+    // ---------- SCENE 2: TRUNK & BRANCHES IN FLOWING AMBER WORDS ----------
+    if (t >= T.TRUNK_START) {
+      for (let i = 0; i < branchStamps.length; i++) {
+        const bs = branchStamps[i];
+        if (t < bs.appearAt) continue;
+        const p = easeOutQuart((t - bs.appearAt) / 0.65);
+        drawPhraseSprite(
+          bs.phraseIdx,
+          bs.palette,
+          bs.x,
+          bs.y + (1 - p) * 6,
+          bs.h * (0.7 + 0.3 * p),
+          bs.angle,
+          bs.alpha * p
+        );
+      }
+      resetTransform();
+    }
+
+    // ---------- MID & FRONT LAYER WORD BLOSSOMS ----------
+    if (t >= T.BLOOM_START) {
+      for (let layer = 1; layer <= 2; layer++) {
+        for (let i = 0; i < openedCount; i++) {
+          const b = blossoms[i];
+          if (b.layer !== layer || b.qRank > qScale) continue;
+          const p = easeOutBack((t - b.spawnAt) / 0.75);
+          const sway = reducedMotion ? 0 : Math.sin(t * 1.05 + b.swayPhase) * b.swayAmp;
+          // Gentle fade of detached shimmer once petals start raining down
+          const breeze = t > T.PETALS_START ? 0.9 + 0.1 * Math.sin(t * 2.1 + b.swayPhase) : 1;
+          drawPhraseSprite(
+            b.phraseIdx,
+            b.palette,
+            b.x + sway,
+            b.y + sway * 0.3,
+            b.h * (0.28 + 0.72 * p),
+            b.angle,
+            b.baseAlpha * clamp(p, 0, 1) * breeze * (1 - finaleDim * 0.15)
+          );
+        }
+      }
+      resetTransform();
+    }
+
+    // ---------- SCENE 3 COUNTER HUD UPDATE ----------
+    if (t >= T.BLOOM_START && t < T.BLOOM_END + 1.0) {
+      counterPill.classList.add("visible");
+      counterPill.classList.remove("subtle");
+    } else if (t >= T.BLOOM_END + 1.0) {
+      counterPill.classList.add("visible", "subtle");
+    }
+    if (renderedCount !== lastDisplayedCount) {
+      lastDisplayedCount = renderedCount;
+      counterNum.textContent = renderedCount.toLocaleString();
+    }
+    if (latestPhraseIdx >= 0 && latestPhraseIdx !== activeCounterIdx) {
+      activeCounterIdx = latestPhraseIdx;
+      const ph = PHRASES[latestPhraseIdx];
+      counterPhrase.textContent = ph.text;
+      counterLang.textContent = ph.lang;
+    }
+
+    // ---------- FIREFLIES ----------
+    const ffLimit = Math.max(10, Math.round(fireflies.length * q.fireflyMult));
+    const ffReveal = clamp(t / 1.8, 0.35, 1);
+    for (let i = 0; i < ffLimit; i++) {
+      const f = fireflies[i];
+      const fx = f.hx + Math.sin(t * f.fx + f.px) * f.rx;
+      const fy = f.hy + Math.cos(t * f.fy + f.py) * f.ry;
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(t * f.pulseSpeed + f.pulsePhase), 1.6);
+      const a = (0.14 + 0.82 * pulse) * ffReveal;
+      const r = f.size * (0.75 + 0.4 * pulse);
+      ctx.globalAlpha = a;
+      ctx.drawImage(GLOW.firefly, fx - r, fy - r, r * 2, r * 2);
+      ctx.fillStyle = "#fff8cf";
+      ctx.beginPath();
+      ctx.arc(fx, fy, 1.3 + pulse * 0.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // ---------- SCENE 4: HANGING TWINE STRINGS & SWAYING PAPER FRAMES ----------
+    if (frameItems.length > 0 && t >= T.FRAMES_START - 0.5) {
+      const tuckP = t > T.PETALS_START ? easeInOutCubic((t - T.PETALS_START) / 1.8) : 0;
+      const tuckScale = lerp(1, vh < 520 ? 0.68 : 0.76, tuckP);
+      // Lift frames cleanly onto the upper canopy boughs in Scene 5 so HER_NAME stays completely unobstructed
+      const tuckLift = lerp(0, vh < 520 ? -56 : -72, tuckP);
+
+      for (let i = 0; i < frameItems.length; i++) {
+        const item = frameItems[i];
+        const a = item.anchor;
+        const stringP = easeOutCubic((t - (item.showAt - 0.48)) / 0.58);
+        if (stringP <= 0) continue;
+
+        const sway = reducedMotion
+          ? a.baseAngle
+          : a.baseAngle + Math.sin(t * a.swayFreq + a.swayPhase) * a.swayAmp;
+        const drop = a.dropLen * lerp(1, 0.55, tuckP);
+        const knotX = a.ax + Math.sin(sway) * drop * stringP;
+        const anchorY = a.ay + tuckLift;
+        const knotY = anchorY + Math.cos(sway) * drop * stringP;
+
+        // Delicate twine thread drawn from exact branch coordinate
+        ctx.save();
+        ctx.strokeStyle = `rgba(255, 226, 184, ${(0.62 * (1 - tuckP * 0.25)).toFixed(2)})`;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(a.ax, Math.max(20, anchorY - 4));
+        ctx.quadraticCurveTo(
+          (a.ax + knotX) * 0.5 + Math.sin(sway * 2) * 3,
+          (anchorY + knotY) * 0.5,
+          knotX,
+          knotY
+        );
+        ctx.stroke();
+        ctx.restore();
+
+        // Trigger paper frame unfold
+        if (t >= item.showAt && !item.unfolded) {
+          item.unfolded = true;
+          item.el.classList.add("shown");
+          // Slight frame delay so CSS transition springs cleanly
+          requestAnimationFrame(() => item.el.classList.add("unfolded"));
+        }
+
+        const deg = (sway * 180) / Math.PI * 1.15;
+        item.el.style.transform = `translate3d(${(knotX - a.frameW * 0.5).toFixed(1)}px, ${knotY.toFixed(1)}px, 0) rotate(${deg.toFixed(2)}deg) scale(${tuckScale.toFixed(3)})`;
+      }
+
+      if (!framesStarted && t >= T.FRAMES_START) {
+        framesStarted = true;
+      }
+      if (!tapHintShown && t >= T.FRAMES_START + frameItems.length * T.FRAME_STAGGER + 0.4 && t < T.PETALS_START) {
+        tapHintShown = true;
+        tapFrameHint.classList.add("visible");
+      }
+      if (t >= T.PETALS_START) {
+        tapFrameHint.classList.remove("visible");
+      }
+    }
+
+    // ---------- SCENE 5: DRIFTING PETALS FORMING HER_NAME ----------
+    if (petalsBuilt && t >= T.PETALS_START) {
+      finaleVeil.classList.add("active");
+
+      // Soft glowing name halo fades in cleanly once petals begin settling
+      const glowA = easeInOutCubic((t - (T.PETALS_START + 2.3)) / 1.9);
+      if (glowA > 0 && nameGlowCanvas && nameGlowMeta) {
+        ctx.save();
+        ctx.globalAlpha = glowA * (0.78 + 0.14 * Math.sin(t * 1.6));
+        ctx.drawImage(
+          nameGlowCanvas,
+          L.treeX - nameGlowMeta.mw * 0.5,
+          L.nameCenterY - nameGlowMeta.mh * 0.5,
+          nameGlowMeta.mw,
+          nameGlowMeta.mh
+        );
+        ctx.restore();
+      }
+
+      for (let i = 0; i < petals.length; i++) {
+        const pt = petals[i];
+        if (pt.type === "name") {
+          if (t < pt.startAt) continue;
+          const p = clamp((t - pt.startAt) / pt.dur, 0, 1);
+          const e = easeInOutCubic(p);
+          const arc = Math.sin(p * Math.PI) * pt.swirl;
+          const x = lerp(pt.sx, pt.tx, e) + arc;
+          const y = lerp(pt.sy, pt.ty, easeOutCubic(p)) - Math.sin(p * Math.PI) * 26;
+          const settledShimmer = p >= 1 ? 0.78 + 0.22 * Math.sin(t * 2.2 + pt.twinklePhase) : 0.92;
+          const alpha = clamp(p * 3.5, 0, 1) * settledShimmer;
+
+          if (pt.useWord && p < 0.92) {
+            drawPhraseSprite(pt.phraseIdx, pt.palette, x, y, 10 * pt.scale, pt.rot0 + pt.spin * p, alpha * 0.9);
+          } else {
+            const dot = PETAL_DOTS[pt.palette] || PETAL_DOTS.coral;
+            const dw = dot.width * pt.scale * (p >= 1 ? 0.86 : 1);
+            const dh = dot.height * pt.scale * (p >= 1 ? 0.86 : 1);
+            const ang = pt.rot0 + pt.spin * (1 - e);
+            const cos = Math.cos(ang) * dpr;
+            const sin = Math.sin(ang) * dpr;
+            ctx.globalAlpha = alpha;
+            ctx.setTransform(cos, sin, -sin, cos, x * dpr, y * dpr);
+            ctx.drawImage(dot, -dw * 0.5, -dh * 0.5, dw, dh);
+          }
+        } else {
+          // Ambient endlessly drifting petals
+          pt.y += pt.vy * dt;
+          pt.x += (pt.vx + Math.sin(t * pt.swayFreq + pt.phase) * pt.swayAmp * 0.45) * dt;
+          pt.rot += pt.spin * dt;
+          if (pt.y > vh + 24) {
+            pt.y = -18;
+            pt.x = Math.random() * vw;
+          }
+          if (pt.x < -30) pt.x = vw + 24;
+          if (pt.x > vw + 30) pt.x = -24;
+
+          const ambA = clamp((t - T.PETALS_START) / 2.2, 0, 0.72);
+          if (pt.useWord) {
+            drawPhraseSprite(pt.phraseIdx, pt.palette, pt.x, pt.y, 8.5 * pt.scale, Math.sin(pt.rot) * 0.45, ambA * 0.65);
+          } else {
+            const dot = PETAL_DOTS[pt.palette] || PETAL_DOTS.blush;
+            const dw = dot.width * pt.scale;
+            const dh = dot.height * pt.scale;
+            const cos = Math.cos(pt.rot) * dpr;
+            const sin = Math.sin(pt.rot) * dpr;
+            ctx.globalAlpha = ambA * 0.78;
+            ctx.setTransform(cos, sin, -sin, cos, pt.x * dpr, pt.y * dpr);
+            ctx.drawImage(dot, -dw * 0.5, -dh * 0.5, dw, dh);
+          }
+        }
+      }
+      resetTransform();
+    }
+
+    // ---------- FINALE MESSAGE, SIGNATURE & REPLAY ----------
+    if (t >= T.MSG_START) {
+      if (finaleNewYear) finaleNewYear.classList.add("visible");
+      finaleMessage.classList.add("visible");
+      // Gentle ongoing celebratory New Year sparks in the sky
+      finaleBurstTimer -= dt;
+      if (finaleBurstTimer <= 0) {
+        finaleBurstTimer = 0.85 + Math.random() * 0.9;
+        spawnSparkBurst(
+          vw * (0.18 + Math.random() * 0.64),
+          L.groundY * (0.14 + Math.random() * 0.32),
+          reducedMotion ? 4 : 10,
+          18,
+          64
+        );
+      }
+    }
+    if (t >= T.SIG_START) finaleSignature.classList.add("visible");
+    if (t >= T.REPLAY_START && !replayShown) {
+      replayShown = true;
+      replayBtn.classList.add("visible");
+    }
+
+    // ---------- RENDER GOLDEN NEW YEAR SPARKS ----------
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const sp = sparks[i];
+      sp.life += dt;
+      if (sp.life >= sp.maxLife) {
+        sparks.splice(i, 1);
+        continue;
+      }
+      const p = sp.life / sp.maxLife;
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.vy += 26 * dt; // soft gravity drift
+      sp.vx *= 0.985;
+      const a = Math.sin(p * Math.PI) * (0.7 + 0.3 * Math.sin(sp.life * 18));
+      const r = sp.size * (1 - p * 0.45);
+      ctx.globalAlpha = clamp(a, 0, 1);
+      ctx.drawImage(GLOW.spark, sp.x - r, sp.y - r, r * 2, r * 2);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  // Handle screen resizing / phone rotation gracefully
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      rebuildAll(true);
+    }, 160);
+  });
+
+  // Boot smoothly
+  prewarmSprites();
+  rebuildAll(false);
+  PhotoStore.loadAll().then(() => {
+    for (let i = 0; i < PHOTOS.length; i++) {
+      if (savedPhotos[i]) applyPhotoToSlot(i, savedPhotos[i]);
+    }
+  });
+  PhotoStore.loadMusic().then((saved) => {
+    if (saved && saved.dataUrl) {
+      LoveMusic.setCustomAudio(saved.dataUrl, saved.name);
+      renderMusicManagerRow();
+    }
+  });
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>
