@@ -909,6 +909,7 @@ const HER_NAME = "Shubhi";
 const MY_NAME  = "Om";
 const MESSAGE  = "In every language my heart knows, every petal opens for you.";
 const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
+const SONG     = "song.mp3";
 // ============================================================================
 
 (() => {
@@ -2474,6 +2475,9 @@ const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
   PhotoStore.loadMusic().then((saved) => {
     if (saved && saved.dataUrl) {
       LoveMusic.setCustomAudio(saved.dataUrl, saved.name);
+      renderMusicManagerRow();
+    } else if (typeof SONG === "string" && SONG.trim()) {
+      LoveMusic.setCustomAudio(SONG, "Custom song");
       renderMusicManagerRow();
     }
   });
