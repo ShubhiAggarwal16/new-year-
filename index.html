@@ -995,7 +995,7 @@ const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
     REPLAY_START: 24.7
   };
 
-  const TOTAL_ROSE_WORDS = 3200;
+  const TOTAL_ROSE_WORDS = 4600;
   const QUALITY_LEVELS = [
     { scale: 1.0,  dprCap: 2.0,  petalMult: 1.0,  namePtsCap: 660 },
     { scale: 0.78, dprCap: 1.65, petalMult: 0.8,  namePtsCap: 520 },
@@ -1701,15 +1701,15 @@ const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
       const swirl = theta + frac * 1.45;
 
       // Tightly furled bud position
-      const budRx = L.roseR * 0.26 * Math.pow(frac, 0.55) * (0.8 + 0.25 * Math.cos(theta * 3));
-      const budRy = L.roseR * 0.34 * (0.25 + 0.75 * frac);
+      const budRx = L.roseR * 0.20 * Math.pow(frac, 0.55) * (0.8 + 0.25 * Math.cos(theta * 3));
+      const budRy = L.roseR * 0.26 * (0.25 + 0.75 * frac);
       const budX = L.cx + Math.cos(theta) * budRx;
       const budY = L.roseY - budRy * 0.55 + Math.sin(theta) * budRx * 0.42;
 
-      // Wide opened rose position (sweeping outer rays & lush layered heart like reference)
-      const openR = L.roseR * Math.pow(frac, 0.54) * petalWaves * (0.9 + rng() * 0.28);
-      const openX = L.cx + Math.cos(swirl) * openR * 1.05;
-      const openY = L.roseY + Math.sin(swirl) * openR * 0.92 - frac * L.roseR * 0.08;
+      // Wide opened giant rose position (sweeping outer rays & lush layered heart)
+      const openR = L.roseR * Math.pow(frac, 0.50) * petalWaves * (0.94 + rng() * 0.28);
+      const openX = L.cx + Math.cos(swirl) * openR * 1.12;
+      const openY = L.roseY + Math.sin(swirl) * openR * 0.96 - frac * L.roseR * 0.06;
 
       const palette = frac < 0.22
         ? (rng() > 0.4 ? "roseDeep" : "roseHot")
@@ -1741,15 +1741,15 @@ const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
 
     roseParticles.sort((a, b) => a.budSpawnAt - b.budSpawnAt);
 
-    // 3. Photo positions nestled inside the opened rose petals (like screenshot 3!)
+    // 3. Photo positions nestled inside the big opened rose petals
     const nPhotos = PHOTOS.length;
     if (nPhotos > 0) {
-      const fw = clamp(L.roseR * 0.52, 68, 108);
+      const fw = clamp(L.roseR * 0.38, 72, 126);
       const fh = Math.round(fw * 1.24);
       const spreadAngles = nPhotos === 1 ? [0] : nPhotos === 2 ? [-0.45, 0.45] : [-0.62, 0, 0.62];
       for (let i = 0; i < nPhotos; i++) {
         const ang = spreadAngles[i % spreadAngles.length];
-        const dist = nPhotos === 1 ? 0 : L.roseR * (i === 1 ? 0.34 : 0.46);
+        const dist = nPhotos === 1 ? 0 : L.roseR * (i === 1 ? 0.32 : 0.44);
         photoSlots.push({
           x: L.cx + Math.sin(ang) * dist * 1.25,
           y: L.roseY - Math.cos(ang) * dist * 0.72,
@@ -2135,10 +2135,10 @@ const PHOTOS   = ["1.jpg", "2.jpg", "3.jpg"];
 
     const isShort = vh < 520;
     L.cx = vw * 0.5;
-    L.roseY = isShort ? vh * 0.36 : vh * 0.34;
-    L.roseR = clamp(Math.min(vw * 0.42, vh * 0.25), 118, 220);
-    L.stemBaseY = isShort ? vh * 0.86 : vh * 0.84;
-    L.nameCenterY = isShort ? vh * 0.58 : vh * 0.65;
+    L.roseY = isShort ? vh * 0.40 : vh * 0.39;
+    L.roseR = clamp(Math.min(vw * 0.56, vh * 0.44), 195, 410);
+    L.stemBaseY = isShort ? vh * 0.90 : vh * 0.88;
+    L.nameCenterY = isShort ? vh * 0.62 : vh * 0.69;
   }
 
   function rebuildAll(preserveElapsed) {
